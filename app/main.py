@@ -3,8 +3,8 @@ import sys
 
 def main():
     sys.stdout.write("$ ")
-    comand=input()
-    print('{command}: command not found')
+    command=input()
+    print(f'{command}: command not found')
     pass
 
 
