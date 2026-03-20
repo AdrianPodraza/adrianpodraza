@@ -35,10 +35,10 @@ def main():
         if command=="exit":
             break
         elif program_name=="cd":
-            if os.path.isdir(arguments):
-                os.chdir(arguments)
+            if os.path.isdir(arguments[0]):
+                os.chdir(arguments[0])
             else:
-                print(f"cd: {arguments}: No such file or directory ")
+                print(f"cd: {arguments[0]}: No such file or directory ")
         elif command == "pwd":
             print(os.getcwd())
 
