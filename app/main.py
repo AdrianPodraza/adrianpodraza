@@ -18,7 +18,7 @@ def execute_program(command):
     if exist_in_path(program_name):
         full_path=exist_in_path(command)
         arguments=command.split(' ')[1:]
-        subprocess.run([command]+arguments)
+        subprocess.run([program_name]+arguments, executable=full_path)
 
 
         
@@ -37,11 +37,10 @@ def main():
         if command=="exit":
             break
         elif command.startswith("echo "):
-            print(f"{program_name}")
+            print(f"{command[5:]}")
         elif command.startswith("type"):
-           
-            if program_name in commands:
-                print(f"{program_name} is a shell builtin")
+            if command[5:] in commands:
+                print(f"{command[5:]} is a shell builtin")
             else:
                 if exist_in_path(program_name):
                     print(f'{filename} is {full_path}')
