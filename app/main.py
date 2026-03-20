@@ -13,7 +13,9 @@ def exist_in_path(filename):
     return False
 
 def execute_program(command):
-    if exist_in_path(command):
+    parts=command.split(' ')
+    program_name=parts[0]
+    if exist_in_path(program_name):
         full_path=exist_in_path(command)
         arguments=command.split(' ')[1:]
         subprocess.run([command]+arguments)
@@ -28,15 +30,16 @@ def main():
     while True:
         sys.stdout.write("$ ")
         command = input()
+        parts=command.split(' ')
+        program_name=parts[0]
        
         
         if command=="exit":
             break
         elif command.startswith("echo "):
-            print(f"{command[5:]}")
+            print(f"{program_name}")
         elif command.startswith("type"):
-            parts=command.split(' ')
-            program_name=parts[0]
+           
             if program_name in commands:
                 print(f"{program_name} is a shell builtin")
             else:
@@ -47,7 +50,7 @@ def main():
 
                     
         else:
-            if(exist_in_path(command)):
+            if(exist_in_path(program_name)):
                 execute_program(command)
             else:
                 print(f"{command}: command not found")
