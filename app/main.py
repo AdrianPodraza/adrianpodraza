@@ -5,9 +5,13 @@ def main():
     while True:
         sys.stdout.write("$ ")
         command = input()
+        
         if command=='exit':
             break
-        print(f'{command}: command not found')
+        elif command.startswith("echo "):
+            print(f'{command[5:]}')
+        else:
+            print(f'{command}: command not found')
 
     
 
