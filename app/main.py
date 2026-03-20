@@ -5,7 +5,7 @@ import os
 commands =['echo', 'type', 'exit']
 
 def exist_in_path(filename):
-    for dir in os.environ["Path"].split(':'):
+    for dir in os.environ["PATH"].split(':'):
         full_path=os.path.join(dir,filename)
         if os.path.isfile(full_path) and os.acces(full_path,os.X_OK):
             return full_path
