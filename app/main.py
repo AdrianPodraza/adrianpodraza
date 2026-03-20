@@ -3,7 +3,7 @@ import os
 import subprocess
 
 
-commands =['echo', 'type', 'exit','pwd']
+commands =['echo', 'type', 'exit','pwd','cd']
 
 def exist_in_path(filename):
     for dir in os.environ["PATH"].split(os.pathsep):
@@ -28,10 +28,16 @@ def main():
         command = input()
         parts=command.split(' ')
         program_name=parts[0]
+        arguments=parts[1:]
        
         
         if command=="exit":
             break
+        elif command=="cd":
+            if os.path.isdir(arguments):
+                os.chdir(arguments)
+            else:
+                print(f"cd: {arguments}: No such file or directory )
         elif command == "pwd":
             print(os.getcwd())
 
