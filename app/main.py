@@ -14,7 +14,8 @@ def exist_in_path(filename):
 def execute_program(command):
     if exist_in_path(command):
         full_path=exist_in_path(command)
-        os.system(f'{full_path} {sys.argv[1]} {sys.argv[2]}')
+        arguments=command.split(' ')[1:]
+        os.system(f'{full_path} {' '.join(arguments)}')
 
         
 
@@ -42,6 +43,7 @@ def main():
 
                     
         else:
+            execute_program(command)
 
             print(f"{command}: command not found")
 
