@@ -1,5 +1,6 @@
 import sys
 import os
+import subprocess
 
 
 commands =['echo', 'type', 'exit']
@@ -15,7 +16,8 @@ def execute_program(command):
     if exist_in_path(command):
         full_path=exist_in_path(command)
         arguments=command.split(' ')[1:]
-        os.system(f'{full_path} {' '.join(arguments)}')
+        subprocess.run([command]+arguments)
+
 
         
 
@@ -33,19 +35,22 @@ def main():
         elif command.startswith("echo "):
             print(f"{command[5:]}")
         elif command.startswith("type"):
-            if command[5:] in commands:
-                print(f"{command[5:]} is a shell builtin")
+            parts=command.split(' ')
+            program_name=parts[0]
+            if program_name in commands:
+                print(f"{program_name} is a shell builtin")
             else:
-                if exist_in_path(command[5:]):
+                if exist_in_path(program_name):
                     print(f'{filename} is {full_path}')
                 else:
                     print('f{filename}: not found')
 
                     
         else:
-            execute_program(command)
-
-            print(f"{command}: command not found")
+            if(exist_in_path(command)):
+                execute_program(command)
+            else:
+                print(f"{command}: command not found")
 
     
 
