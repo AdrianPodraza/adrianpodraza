@@ -1,13 +1,23 @@
 import sys
+import os
 
 
 commands =['echo', 'type', 'exit']
 
+def exist_in_path(filename):
+    for dir in os.environ["Path"].split(':'):
+        full_path=os.path.join(dir,filename)
+        if os.path.isfile(full_path) and os.acces(full_path,os.X_OK):
+            return full_path
+    return f'{filename}: not found'
+
 
 def main():
+    
     while True:
         sys.stdout.write("$ ")
         command = input()
+       
         
         if command=="exit":
             break
@@ -17,8 +27,10 @@ def main():
             if command[5:] in commands:
                 print(f"{command[5:]} is a shell builtin")
             else:
-                print(f"{command[5:]}: not found")
+                print(exist_in_path(command[5:]))
+                    
         else:
+
             print(f"{command}: command not found")
 
     
