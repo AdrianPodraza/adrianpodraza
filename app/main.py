@@ -3,7 +3,7 @@ import os
 import subprocess
 
 
-commands =['echo', 'type', 'exit']
+commands =['echo', 'type', 'exit','pwd']
 
 def exist_in_path(filename):
     for dir in os.environ["PATH"].split(os.pathsep):
