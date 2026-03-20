@@ -33,7 +33,7 @@ def main():
         
         if command=="exit":
             break
-        elif command=="cd":
+        elif program_name=="cd":
             if os.path.isdir(arguments):
                 os.chdir(arguments)
             else:
