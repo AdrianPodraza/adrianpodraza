@@ -16,7 +16,7 @@ def execute_program(command):
     parts=command.split(' ')
     program_name=parts[0]
     if exist_in_path(program_name):
-        full_path=exist_in_path(command)
+        full_path=exist_in_path(program_name)
         arguments=command.split(' ')[1:]
         subprocess.run([program_name]+arguments, executable=full_path)
 
