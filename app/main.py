@@ -35,13 +35,15 @@ def main():
         elif command.startswith("echo "):
             print(f"{command[5:]}")
         elif command.startswith("type"):
-            if command[5:] in commands:
-                print(f"{command[5:]} is a shell builtin")
+             arg = command[5:].strip()
+             if arg in commands:
+                print(f"{arg} is a shell builtin")
             else:
-                if exist_in_path(program_name):
-                    print(f'{filename} is {full_path}')
+                full_path = exist_in_path(arg)
+                    if full_path:
+                        print(f"{arg} is {full_path}")
                 else:
-                    print('f{filename}: not found')
+                    print(f"{arg}: not found")
 
                     
         else:
