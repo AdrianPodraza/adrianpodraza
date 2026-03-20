@@ -26,7 +26,7 @@ def main():
     while True:
         sys.stdout.write("$ ")
         command = input()
-        parts=command.split('')
+        parts=command.split()
         program_name=parts[0]
         arguments=parts[1:]
         test=command.split(' ',maxsplit=1)[1]
