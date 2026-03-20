@@ -37,7 +37,7 @@ def main():
             if os.path.isdir(arguments):
                 os.chdir(arguments)
             else:
-                print(f"cd: {arguments}: No such file or directory )
+                print(f"cd: {arguments}: No such file or directory ")
         elif command == "pwd":
             print(os.getcwd())
 
