@@ -32,6 +32,7 @@ def main():
         test=command.split(' ',maxsplit=1)[1]
         if "'" in test:
             arguments=test.split("'")
+            arguments.remove('')
 
         if command=="exit":
             break
