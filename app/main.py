@@ -8,8 +8,16 @@ def exist_in_path(filename):
     for dir in os.environ["PATH"].split(os.pathsep):
         full_path=os.path.join(dir,filename)
         if os.path.isfile(full_path) and os.access(full_path,os.X_OK):
-            return f'{filename} is {full_path}'
-    return f'{filename}: not found'
+            return full_path
+    return False
+
+def execute_program(command):
+    if exist_in_path(command):
+        full_path=exist_in_path(command)
+        os.system(f'{full_path} {sys.argv[1]} {sys.argv[2]}')
+
+        
+
 
 
 def main():
@@ -27,7 +35,11 @@ def main():
             if command[5:] in commands:
                 print(f"{command[5:]} is a shell builtin")
             else:
-                print(exist_in_path(command[5:]))
+                if exist_in_path(command[5:]):
+                    print(f'{filename} is {full_path}')
+                else:
+                    print('f{filename}: not found')
+
                     
         else:
 
