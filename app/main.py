@@ -36,13 +36,16 @@ def main():
             if os.path.isdir(arguments[0]):
                 os.chdir(arguments[0])
             else:
-                print(f"cd: {arguments[0]}: No such file or directory ")
-        elif command == "pwd":
+                if arguments[0]=='~':
+                    os.chdir(os.getenv('HOME'))
+                else:
+                    print(f"cd: {arguments[0]}: No such file or directory ")
+        elif program_name == "pwd":
             print(os.getcwd())
 
-        elif command.startswith("echo "):
+        elif program_name== "echo ":
             print(f"{command[5:]}")
-        elif command.startswith("type"):
+        elif program_name=="type":
             arg = command[5:].strip()
             if arg in commands:
                 print(f"{arg} is a shell builtin")
