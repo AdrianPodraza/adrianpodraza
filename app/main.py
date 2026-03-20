@@ -49,7 +49,7 @@ def main():
             print(os.getcwd())
 
         elif program_name== "echo":
-            print(f"{' '.join(arguments).strip()}")
+            print(f"{''.join(arguments).strip()}")
         elif program_name=="type":
             arg = command[5:].strip()
             if arg in commands:
