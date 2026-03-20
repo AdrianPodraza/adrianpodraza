@@ -29,6 +29,7 @@ def main():
         parts=command.split(' ')
         program_name=parts[0]
         arguments=parts[1:]
+        print(arguments)
        
         
         if command=="exit":
