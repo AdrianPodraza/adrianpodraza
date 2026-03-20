@@ -35,8 +35,8 @@ def main():
         elif command.startswith("echo "):
             print(f"{command[5:]}")
         elif command.startswith("type"):
-             arg = command[5:].strip()
-             if arg in commands:
+            arg = command[5:].strip()
+            if arg in commands:
                 print(f"{arg} is a shell builtin")
             else:
                 full_path = exist_in_path(arg)
