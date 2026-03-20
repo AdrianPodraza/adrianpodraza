@@ -21,10 +21,6 @@ def execute_program(command):
         subprocess.run([program_name]+arguments, executable=full_path)
 
 
-        
-
-
-
 def main():
     
     while True:
