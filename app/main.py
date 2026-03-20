@@ -29,9 +29,15 @@ def main():
         parts=command.split(' ')
         program_name=parts[0]
         arguments=parts[1:]
-  
+        test=command.split(' ',maxsplit=1)[1]
+        if "'" in test:
+            arguments=test.split("'")
+
+
+                    
         if command=="exit":
             break
+        
         elif program_name=="cd":
             if os.path.isdir(arguments[0]):
                 os.chdir(arguments[0])
@@ -43,8 +49,8 @@ def main():
         elif program_name == "pwd":
             print(os.getcwd())
 
-        elif program_name== "echo ":
-            print(f"{command[5:]}")
+        elif program_name== "echo":
+            print(f"{''.join(arguments)}")
         elif program_name=="type":
             arg = command[5:].strip()
             if arg in commands:
