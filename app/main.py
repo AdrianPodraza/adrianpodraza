@@ -18,7 +18,7 @@ def execute_program(command):
     if exist_in_path(program_name):
         full_path=exist_in_path(program_name)
         arguments=command.split(' ')[1:]
-        subprocess.run([program_name]+arguments, executable=full_path)
+        subprocess.run([program_name] + arguments, executable=full_path)
 
 
 def main():
@@ -40,14 +40,14 @@ def main():
                 print(f"{arg} is a shell builtin")
             else:
                 full_path = exist_in_path(arg)
-                    if full_path:
-                        print(f"{arg} is {full_path}")
+                if full_path:
+                    print(f"{arg} is {full_path}")
                 else:
                     print(f"{arg}: not found")
 
                     
         else:
-            if(exist_in_path(program_name)):
+            if exist_in_path(program_name):
                 execute_program(command)
             else:
                 print(f"{command}: command not found")
