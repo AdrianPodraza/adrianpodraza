@@ -56,9 +56,6 @@ def parse_arguments(command):
         
     return parsed_arguments
 
-# Test, który pokazałeś:
-print(parse_arguments("echo 'hello     ' script shell 'test world'example"))
-# Wynik: ['hello     ', 'script', 'shell', 'test worldexample']
 
 def main():
     while True:
