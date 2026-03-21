@@ -30,31 +30,35 @@ def parse_arguments(command):
     parsed_arguments = []
     
     for char in arguments:
+        # 1. Wejście w cudzysłów
         if char == "'" and not in_quotes:
             in_quotes = True
-            cur_argument = '' 
-            continue
-        
+            continue # Nie resetujemy cur_argument!
+            
+        # 2. Wyjście z cudzysłowu
+        if char == "'" and in_quotes:
+            in_quotes = False
+            continue # Nie dodajemy do listy jeszcze! Czekamy na spację.
+            
+        # 3. Spacja poza cudzysłowami - to tutaj kończymy argument
         if char == " " and not in_quotes:
             if cur_argument:
                 parsed_arguments.append(cur_argument)
                 cur_argument = ''
             continue
             
-        if char == "'" and in_quotes:
-            if cur_argument:
-                parsed_arguments.append(cur_argument)
-            
-            cur_argument = '' 
-            in_quotes = False
-            continue
-            
+        # 4. Dodawanie znaków (liter LUB spacji wewnątrz cudzysłowu)
         cur_argument += char
     
+    # Dodanie ostatniego argumentu
     if cur_argument:
         parsed_arguments.append(cur_argument)
         
     return parsed_arguments
+
+# Test, który pokazałeś:
+print(parse_arguments("echo 'hello     ' script shell 'test world'example"))
+# Wynik: ['hello     ', 'script', 'shell', 'test worldexample']
 
 def main():
     while True:
