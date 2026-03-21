@@ -15,11 +15,12 @@ def exist_in_path(filename):
 def execute_program(command):
     parts=command.split(' ')
     program_name=parts[0]
-    if exist_in_path(program_name):
-        full_path=exist_in_path(program_name)
-        arguments=command.split(' ')[1:]
-        subprocess.run([program_name] + arguments, executable=full_path)
+    full_path = exist_in_path(program_name)
+    if full_path:
+        arguments = parse_arguments(command)
+        subprocess.run([program_name] + arguments)
 def parse_arguments(command):
+    # Dzielimy na program i resztę
     parts = command.split(' ', maxsplit=1)
     if len(parts) < 2:
         return []
@@ -30,32 +31,28 @@ def parse_arguments(command):
     parsed_arguments = []
     
     for char in arguments:
-        # 1. Wejście w cudzysłów
-        if char == "'" and not in_quotes:
-            in_quotes = True
-            continue # Nie resetujemy cur_argument!
+        # 1. Napotkanie cudzysłowu
+        if char == "'":
+            in_quotes = not in_quotes
+            # Kluczowe: NIE dodajemy char do cur_argument
+            # i NIE przerywamy budowania tego argumentu (brak append)
+            continue
             
-        # 2. Wyjście z cudzysłowu
-        if char == "'" and in_quotes:
-            in_quotes = False
-            continue # Nie dodajemy do listy jeszcze! Czekamy na spację.
-            
-        # 3. Spacja poza cudzysłowami - to tutaj kończymy argument
+        # 2. Spacja poza cudzysłowami - koniec argumentu
         if char == " " and not in_quotes:
             if cur_argument:
                 parsed_arguments.append(cur_argument)
                 cur_argument = ''
             continue
             
-        # 4. Dodawanie znaków (liter LUB spacji wewnątrz cudzysłowu)
+        # 3. Każdy inny znak (w tym spacja wewnątrz cudzysłowów)
         cur_argument += char
     
-    # Dodanie ostatniego argumentu
+    # Dodanie ostatniego kawałka
     if cur_argument:
         parsed_arguments.append(cur_argument)
         
     return parsed_arguments
-
 
 def main():
     while True:
