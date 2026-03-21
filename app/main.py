@@ -40,7 +40,7 @@ def parse_arguments(command):
         if char=='"':
             in_double_quotes=not in_double_quotes
             continue
-        if char == " " and not in_single_quotes :
+        if char == " " and not in_single_quotes or in_double_quotes :
             if cur_argument:
                 parsed_arguments.append(cur_argument)
                 cur_argument = ''
