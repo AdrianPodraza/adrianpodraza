@@ -62,7 +62,7 @@ def main():
         command = input()
         parts=command.split()
         program_name=parts[0]
-        arguments=parts[1:]
+        arguments=parse_arguments(command)
         if command=="exit":
             break
         
@@ -78,9 +78,6 @@ def main():
             print(os.getcwd())
 
         elif program_name== "echo":
-            if "'" in test:
-                print(f"{''.join(arguments)}")
-            else:
                 print(f"{' '.join(arguments)}")
         elif program_name=="type":
             arg = command[5:].strip()
