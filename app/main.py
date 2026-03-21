@@ -20,35 +20,32 @@ def execute_program(command):
         arguments = parse_arguments(command)
         subprocess.run([program_name] + arguments)
 def parse_arguments(command):
-    # Dzielimy na program i resztę
     parts = command.split(' ', maxsplit=1)
     if len(parts) < 2:
         return []
         
     arguments = parts[1]
-    in_quotes = False
+    in_double_quotes = False
+    in_single_quotes = False
     cur_argument = ''
     parsed_arguments = []
     
     for char in arguments:
-        # 1. Napotkanie cudzysłowu
-        if char == "'":
-            in_quotes = not in_quotes
-            # Kluczowe: NIE dodajemy char do cur_argument
-            # i NIE przerywamy budowania tego argumentu (brak append)
+        if char=="'" and in_double_quotes:
+            cur_argument+=char
             continue
-            
-        # 2. Spacja poza cudzysłowami - koniec argumentu
-        if char == " " and not in_quotes:
+        if char == "'":
+            in_single_quotes  = not in_single_quotes 
+            continue
+        if char=='"':
+            in_double_quotes=not in_double_quotes
+            continue
+        if char == " " and not in_single_quotes :
             if cur_argument:
                 parsed_arguments.append(cur_argument)
                 cur_argument = ''
             continue
-            
-        # 3. Każdy inny znak (w tym spacja wewnątrz cudzysłowów)
         cur_argument += char
-    
-    # Dodanie ostatniego kawałka
     if cur_argument:
         parsed_arguments.append(cur_argument)
         
