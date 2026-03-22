@@ -16,7 +16,7 @@ def exist_in_path(filename):
 def command_parse(command):
     if command[0]=='"' or command[0]=="'":
         parts=command.split(command[0],2)
-        name=parts[1].replace(command[0],'')
+        name=parts[1]
         args=parts[2]
         return [name,args]
     else:
