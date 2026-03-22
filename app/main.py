@@ -21,51 +21,53 @@ def execute_program(command):
         arguments = parse_arguments(command)
         subprocess.run([program_name] + arguments)
 def parse_arguments(command):
-    parts = command.split(' ', maxsplit=1)
+    parts = command.split(" ", 1)
     if len(parts) < 2:
         return []
-        
-    arguments = parts[1]
-    in_double_quotes = False
-    in_single_quotes = False
-    is_escaped = False
-    cur_argument = ''
-    parsed_arguments = []
-    
-    for char in arguments:
-        
-        if char=="\\" and not in_single_quotes and not is_escaped:
-            if in_double_quotes and char in escape_characters:
-                is_escaped=True
-                continue
-            is_escaped=True
+
+    args_str = parts[1]
+
+    parsed = []
+    current = []
+
+    in_single = False
+    in_double = False
+    escaped = False
+
+    for char in args_str:
+        # Escape handling
+        if escaped:
+            current.append(char)
+            escaped = False
             continue
-        if is_escaped and not in_single_quotes:
-            cur_argument+=char
-            is_escaped=False
+
+        if char == "\\" and not in_single:
+            escaped = True
             continue
-        if char=="'" and in_double_quotes:
-            cur_argument+=char
+
+        # Quote handling
+        if char == "'" and not in_double:
+            in_single = not in_single
             continue
-        if char == "'":
-            in_single_quotes  = not in_single_quotes 
+
+        if char == '"' and not in_single:
+            in_double = not in_double
             continue
-        if char=='"' and in_single_quotes:
-            cur_argument+=char
+
+        # Separator (space outside quotes)
+        if char == " " and not in_single and not in_double:
+            if current:
+                parsed.append("".join(current))
+                current = []
             continue
-        if char=='"':
-            in_double_quotes=not in_double_quotes
-            continue
-        if char == " " and(not in_single_quotes and not in_double_quotes) :
-            if cur_argument:
-                parsed_arguments.append(cur_argument)
-                cur_argument = ''
-            continue
-        cur_argument += char
-    if cur_argument:
-        parsed_arguments.append(cur_argument)
-        
-    return parsed_arguments
+
+        # Default case
+        current.append(char)
+
+    if current:
+        parsed.append("".join(current))
+
+    return parsed
 
 def main():
     while True:
