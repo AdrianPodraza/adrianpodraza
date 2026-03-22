@@ -13,22 +13,23 @@ def exist_in_path(filename):
             return full_path
     return False
 
-def execute_program(command):
+def execute_program(program_name,arguments):
+    full_path = exist_in_path(program_name)
+    if full_path:
+        subprocess.run([program_name] + arguments)
+
+def parse_progam_name(command):
     if command[0]=='"' or command[0]=="'":
         quote_char=command[0]
         end_quote_index=command.find(quote_char,1)
         if end_quote_index==-1:
             print(f"Error: unmatched {quote_char}")
-            return
-        program_name=command[1:end_quote_index]
-        remaining_command=command[end_quote_index+1:].strip()
+            return None
+        return command[1:end_quote_index]
     else:
         parts=command.split(' ')
-        program_name=parts[0]
-    full_path = exist_in_path(program_name)
-    if full_path:
-        arguments = parse_arguments(command)
-        subprocess.run([program_name] + arguments)
+        return parts[0]
+
 def parse_arguments(command):
     parts = command.split(" ", 1)
     if len(parts) < 2:
@@ -82,8 +83,7 @@ def main():
     while True:
         sys.stdout.write("$ ")
         command = input()
-        parts=command.split()
-        program_name=parts[0]
+        program_name=parse_progam_name(command)
         arguments=parse_arguments(command)
         if command=="exit":
             break
@@ -113,7 +113,7 @@ def main():
                     print(f"{arg}: not found")         
         else:
             if exist_in_path(program_name):
-                execute_program(command)
+                execute_program(program_name,arguments)
             else:
                 print(f"{command}: command not found")
 
