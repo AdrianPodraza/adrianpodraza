@@ -36,7 +36,7 @@ def parse_arguments(command):
         if char=="\\" and not in_single_quotes and not in_double_quotes and not is_escaped:
             is_escaped=True
             continue
-        if is_escaped:
+        if is_escaped and not in_single_quotes:
             cur_argument+=char
             is_escaped=False
             continue
