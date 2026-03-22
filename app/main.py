@@ -46,6 +46,9 @@ def parse_arguments(command):
         if char == "'":
             in_single_quotes  = not in_single_quotes 
             continue
+        if char=='"' and in_single_quotes:
+            cur_argument+=char
+            continue
         if char=='"':
             in_double_quotes=not in_double_quotes
             continue
