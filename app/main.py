@@ -2,117 +2,98 @@ import sys
 import os
 import subprocess
 
-
-commands =['echo', 'type', 'exit','pwd','cd']
-escape_characters=['"','\\','$','`','<newline>']
+commands = ['echo', 'type', 'exit', 'pwd', 'cd']
 
 def exist_in_path(filename):
+    if not filename: return False
     for dir in os.environ["PATH"].split(os.pathsep):
-        full_path=os.path.join(dir,filename)
-        if os.path.isfile(full_path) and os.access(full_path,os.X_OK):
+        full_path = os.path.join(dir, filename)
+        if os.path.isfile(full_path) and os.access(full_path, os.X_OK):
             return full_path
     return False
 
 def command_parse(command):
-    if command[0]=='"' or command[0]=="'":
-        parts=command.split(command[0],2)
-        name=parts[1]
-        args=parts[2]
-        return [name,args]
+   
+    command = command.strip()
+    if not command:
+        return "", ""
+    
+    if command[0] in ('"', "'"):
+        quote = command[0]
+        # Split na 2 części po zamykającym cudzysłowie
+        parts = command[1:].split(quote, 1)
+        name = parts[0]
+        args = parts[1].strip() if len(parts) > 1 else ""
+        return name, args
     else:
-        return command.split(' ')
+        parts = command.split(' ', 1)
+        name = parts[0]
+        args = parts[1] if len(parts) > 1 else ""
+        return name, args
 
-def execute_program(program_name,arguments):
-    full_path = exist_in_path(program_name)
-    if full_path:
-        subprocess.run([program_name] + arguments)
-
-def parse_progam_name(command):
-    if command[0]=='"' or command[0]=="'":
-        quote_char=command[0]
-        end_quote_index=command.find(quote_char,1)
-        if end_quote_index==-1:
-            print(f"Error: unmatched {quote_char}")
-            return None
-        return command[1:end_quote_index]
-    else:
-        parts=command.split(' ')
-        return parts[0]
-
-def parse_arguments(command):
-    parts = command.split(" ", 1)
-    if len(parts) < 2:
+def parse_arguments(args_str):
+    if not args_str:
         return []
-
-    args_str = parts[1]
-
     parsed = []
     current = []
-
     in_single = False
     in_double = False
     escaped = False
 
     for char in args_str:
-        # Escape handling
         if escaped:
             current.append(char)
             escaped = False
             continue
-
         if char == "\\" and not in_single:
             escaped = True
             continue
-
-        # Quote handling
         if char == "'" and not in_double:
             in_single = not in_single
             continue
-
         if char == '"' and not in_single:
             in_double = not in_double
             continue
-
-        # Separator (space outside quotes)
         if char == " " and not in_single and not in_double:
             if current:
                 parsed.append("".join(current))
                 current = []
             continue
-
-        # Default case
         current.append(char)
-
     if current:
         parsed.append("".join(current))
-
     return parsed
 
 def main():
     while True:
         sys.stdout.write("$ ")
-        command = input()
-        program_name,arguments=command_parse(command)
-        program_name=parse_progam_name(program_name)
-        arguments=parse_arguments(arguments)
-        if command=="exit":
-            break
+        sys.stdout.flush()
+        line = sys.stdin.readline()
+        if not line: break
+        command_raw = line.strip()
+        if not command_raw: continue
+
+        # 1. Pobieramy nazwę i surowy ciąg argumentów
+        program_name, raw_args = command_parse(command_raw)
         
-        elif program_name=="cd":
-            if os.path.isdir(arguments[0]):
-                os.chdir(arguments[0])
+        # 2. Parsujemy argumenty na listę
+        arguments = parse_arguments(raw_args)
+
+        if program_name == "exit":
+            break
+        elif program_name == "cd":
+            path = arguments[0] if arguments else os.getenv('HOME')
+            if path == '~': path = os.getenv('HOME')
+            if os.path.isdir(path):
+                os.chdir(path)
             else:
-                if arguments[0]=='~':
-                    os.chdir(os.getenv('HOME'))
-                else:
-                    print(f"cd: {arguments[0]}: No such file or directory ")
+                print(f"cd: {path}: No such file or directory")
         elif program_name == "pwd":
             print(os.getcwd())
-
-        elif program_name== "echo":
-                print(f"{' '.join(arguments)}")
-        elif program_name=="type":
-            arg = command[5:].strip()
+        elif program_name == "echo":
+            print(" ".join(arguments))
+        elif program_name == "type":
+            arg = arguments[0] if arguments else ""
             if arg in commands:
                 print(f"{arg} is a shell builtin")
             else:
@@ -120,15 +101,13 @@ def main():
                 if full_path:
                     print(f"{arg} is {full_path}")
                 else:
-                    print(f"{arg}: not found")         
+                    print(f"{arg}: not found")
         else:
-            if exist_in_path(program_name):
-                execute_program(program_name,arguments)
+            full_path = exist_in_path(program_name)
+            if full_path:
+                subprocess.run([full_path] + arguments)
             else:
-                print(f"{command}: command not found")
-
-    
-
+                print(f"{program_name}: command not found")
 
 if __name__ == "__main__":
     main()
