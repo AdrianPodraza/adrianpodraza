@@ -13,6 +13,15 @@ def exist_in_path(filename):
             return full_path
     return False
 
+def command_parse(command):
+    if command[0]=='"' or command[0]=="'":
+        parts=command.split(command[0],2)
+        name=parts[1]
+        args=parts[2]
+        return [name,args]
+    else:
+        return command.split(' ')
+
 def execute_program(program_name,arguments):
     full_path = exist_in_path(program_name)
     if full_path:
@@ -83,8 +92,9 @@ def main():
     while True:
         sys.stdout.write("$ ")
         command = input()
-        program_name=parse_progam_name(command)
-        arguments=parse_arguments(command)
+        program_name,arguments=command_parse(command)
+        program_name=parse_progam_name(program_name)
+        arguments=parse_arguments(arguments)
         if command=="exit":
             break
         
