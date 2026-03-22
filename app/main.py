@@ -14,8 +14,17 @@ def exist_in_path(filename):
     return False
 
 def execute_program(command):
-    parts=command.split(' ')
-    program_name=parts[0]
+    if command[0]=='"' or command[0]=="'":
+        quote_char=command[0]
+        end_quote_index=command.find(quote_char,1)
+        if end_quote_index==-1:
+            print(f"Error: unmatched {quote_char}")
+            return
+        program_name=command[1:end_quote_index]
+        remaining_command=command[end_quote_index+1:].strip()
+    else:
+        parts=command.split(' ')
+        program_name=parts[0]
     full_path = exist_in_path(program_name)
     if full_path:
         arguments = parse_arguments(command)
@@ -101,9 +110,7 @@ def main():
                 if full_path:
                     print(f"{arg} is {full_path}")
                 else:
-                    print(f"{arg}: not found")
-
-                    
+                    print(f"{arg}: not found")         
         else:
             if exist_in_path(program_name):
                 execute_program(command)
