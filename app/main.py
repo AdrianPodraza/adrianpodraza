@@ -67,11 +67,12 @@ def parse_arguments(args_str):
 def main():
     while True:
         sys.stdout.write("$ ")
+        command=input()
     
 
      
 
-        all_parts = parse_arguments(command_raw)
+        all_parts = parse_arguments(command)
         
         if not all_parts:
             continue
