@@ -4,6 +4,7 @@ import subprocess
 
 
 commands =['echo', 'type', 'exit','pwd','cd']
+escape_characters=['"','\\','$','`','<newline>']
 
 def exist_in_path(filename):
     for dir in os.environ["PATH"].split(os.pathsep):
@@ -33,7 +34,10 @@ def parse_arguments(command):
     
     for char in arguments:
         
-        if char=="\\" and not in_single_quotes and not in_double_quotes and not is_escaped:
+        if char=="\\" and not in_single_quotes and not is_escaped:
+            if in_double_quotes and char in escape_characters:
+                is_escaped=True
+                continue
             is_escaped=True
             continue
         if is_escaped and not in_single_quotes:
