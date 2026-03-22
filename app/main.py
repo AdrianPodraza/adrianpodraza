@@ -67,17 +67,17 @@ def parse_arguments(args_str):
 def main():
     while True:
         sys.stdout.write("$ ")
-        sys.stdout.flush()
-        line = sys.stdin.readline()
-        if not line: break
-        command_raw = line.strip()
-        if not command_raw: continue
+    
 
-        # 1. Pobieramy nazwę i surowy ciąg argumentów
-        program_name, raw_args = command_parse(command_raw)
+     
+
+        all_parts = parse_arguments(command_raw)
         
-        # 2. Parsujemy argumenty na listę
-        arguments = parse_arguments(raw_args)
+        if not all_parts:
+            continue
+            
+        program_name = all_parts[0]  # Pierwszy element to program
+        arguments = all_parts[1:]    # Reszta to argumenty
 
         if program_name == "exit":
             break
