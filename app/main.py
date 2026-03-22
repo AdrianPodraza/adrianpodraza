@@ -33,15 +33,13 @@ def parse_arguments(command):
     
     for char in arguments:
         
-        if char=="/" and not in_single_quotes and not in_double_quotes and not is_escaped:
+        if char=="\\" and not in_single_quotes and not in_double_quotes and not is_escaped:
             is_escaped=True
             continue
         if is_escaped:
             cur_argument+=char
             is_escaped=False
             continue
-
-            
         if char=="'" and in_double_quotes:
             cur_argument+=char
             continue
