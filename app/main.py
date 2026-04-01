@@ -3,7 +3,8 @@ import os
 import subprocess
 
 # Lista wbudowanych komend
-BUILTINS = ['echo', 'type', 'exit', 'pwd', 'cd']
+BUILTINS = ["echo", "type", "exit", "pwd", "cd"]
+
 
 def exist_in_path(filename):
     if not filename:
@@ -13,6 +14,7 @@ def exist_in_path(filename):
         if os.path.isfile(full_path) and os.access(full_path, os.X_OK):
             return full_path
     return False
+
 
 def parse_command(command_str):
 
@@ -50,17 +52,17 @@ def parse_command(command_str):
         parsed.append("".join(current))
     return parsed
 
+
 def main():
     while True:
         sys.stdout.write("$ ")
         sys.stdout.flush()
-        
+
         try:
             line = input()
         except EOFError:
             break
 
-        # 1. Parsujemy całą linię na raz
         parts = parse_command(line)
         if not parts:
             continue
@@ -68,13 +70,13 @@ def main():
         program_name = parts[0]
         arguments = parts[1:]
 
-        # 2. Logika komend
         if program_name == "exit":
             break
 
         elif program_name == "cd":
-            path = arguments[0] if arguments else os.getenv('HOME')
-            if path == '~': path = os.getenv('HOME')
+            path = arguments[0] if arguments else os.getenv("HOME")
+            if path == "~":
+                path = os.getenv("HOME")
             if os.path.isdir(path):
                 os.chdir(path)
             else:
@@ -84,7 +86,13 @@ def main():
             print(os.getcwd())
 
         elif program_name == "echo":
-            print(" ".join(arguments))
+            print(arguments[1])
+            if ">" in arguments[1:-1] or "1>" in arguments[1:-1] == "1>":
+                with open(arguments[-1], "w") as f:
+                    f.write(" ".join(arguments[:-1]).replace(">", "").replace("1>", ""))
+
+            else:
+                print(" ".join(arguments))
 
         elif program_name == "type":
             if not arguments:
@@ -107,6 +115,7 @@ def main():
                 subprocess.run([program_name] + arguments)
             else:
                 print(f"{program_name}: command not found")
+
 
 if __name__ == "__main__":
     main()
