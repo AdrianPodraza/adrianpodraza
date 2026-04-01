@@ -86,7 +86,6 @@ def main():
             print(os.getcwd())
 
         elif program_name == "echo":
-            print(arguments[1])
             if ">" in arguments[1:-1] or "1>" in arguments[1:-1] == "1>":
                 with open(arguments[-1], "w") as f:
                     f.write(" ".join(arguments[:-1]).replace(">", "").replace("1>", ""))
