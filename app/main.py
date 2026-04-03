@@ -17,7 +17,7 @@ def exist_in_path(filename):
 
 
 def print_result(arguments, result):
-    if ">" in arguments[-2] or "1>" in arguments[-2]:
+    if ">" in arguments:
         with open(arguments[-1], "w") as f:
             f.write(str(result))
 
