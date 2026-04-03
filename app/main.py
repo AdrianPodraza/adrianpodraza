@@ -22,7 +22,8 @@ def print_result(arguments, result):
             f.write(str(result))
 
     else:
-        print(result)
+        sys.stdout.write(str(result))
+        sys.stdout.flush()
 
 
 def parse_command(command_str):
