@@ -17,9 +17,9 @@ def exist_in_path(filename):
 
 
 def print_result(arguments, result):
-    if ">" in arguments[-2] or "1>" in arguments[-2] == "1>":
+    if ">" in arguments[-2] or "1>" in arguments[-2]:
         with open(arguments[-1], "w") as f:
-            f.write(result)
+            f.write(str(result))
 
     else:
         print(result)
@@ -108,7 +108,15 @@ def main():
         else:
             full_path = exist_in_path(program_name)
             if full_path:
-                subprocess.run([program_name] + arguments)
+                if ">" in arguments:
+                    idx = arguments.index(">")
+                    real_args = arguments[:idx]
+                else:
+                    real_args = arguments
+                result = subprocess.run(
+                    [program_name] + real_args, capture_output=True, text=True
+                )
+                print_result(arguments, result)
             else:
                 print(f"{program_name}: command not found")
 
