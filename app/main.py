@@ -116,7 +116,7 @@ def main():
                 result = subprocess.run(
                     [program_name] + real_args, capture_output=True, text=True
                 )
-                print_result(arguments, result)
+                print_result(arguments, result.stdout)
             else:
                 print(f"{program_name}: command not found")
 
