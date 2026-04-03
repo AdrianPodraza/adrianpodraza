@@ -16,6 +16,15 @@ def exist_in_path(filename):
     return False
 
 
+def print_result(arguments, result):
+    if ">" in arguments[-2] or "1>" in arguments[-2] == "1>":
+        with open(arguments[-1], "w") as f:
+            f.write(result)
+
+    else:
+        print(result)
+
+
 def parse_command(command_str):
 
     if not command_str:
@@ -57,16 +66,13 @@ def main():
     while True:
         sys.stdout.write("$ ")
         sys.stdout.flush()
-
         try:
-            line = input()
+            line = input().strip()
         except EOFError:
             break
-
         parts = parse_command(line)
         if not parts:
             continue
-
         program_name = parts[0]
         arguments = parts[1:]
 
@@ -83,34 +89,25 @@ def main():
                 print(f"cd: {path}: No such file or directory")
 
         elif program_name == "pwd":
-            print(os.getcwd())
-
+            print_result(arguments, os.getcwd())
         elif program_name == "echo":
-            if ">" in arguments[1:-1] or "1>" in arguments[1:-1] == "1>":
-                with open(arguments[-1], "w") as f:
-                    f.write(" ".join(arguments[:-1]).replace(">", "").replace("1>", ""))
-
-            else:
-                print(" ".join(arguments))
-
+            result = " ".join(arguments)
+            print_result(arguments, result)
         elif program_name == "type":
             if not arguments:
                 continue
             arg = arguments[0]
             if arg in BUILTINS:
-                print(f"{arg} is a shell builtin")
+                print_result(arguments, f"{arg} is a shell builtin")
             else:
                 path = exist_in_path(arg)
                 if path:
-                    print(f"{arg} is {path}")
+                    print_result(arguments, f"{arg} is {path}")
                 else:
                     print(f"{arg}: not found")
-
         else:
-            # 3. Wykonywanie zewnętrznych programów
             full_path = exist_in_path(program_name)
             if full_path:
-                # Używamy list + list, subprocess zajmie się resztą
                 subprocess.run([program_name] + arguments)
             else:
                 print(f"{program_name}: command not found")
