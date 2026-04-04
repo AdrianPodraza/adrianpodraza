@@ -100,9 +100,10 @@ def main():
                 print(f"cd: {path}: No such file or directory")
 
         elif program_name == "pwd":
-            print_result(os.getcwd(), redirect_file)
+            result = os.getcwd() + "\n"
+            print_result(result, redirect_file)
         elif program_name == "echo":
-            result = " ".join(arguments)
+            result = " ".join(arguments) + "\n"
             print_result(result, redirect_file)
         elif program_name == "type":
             if not arguments:
@@ -123,7 +124,9 @@ def main():
                 result = subprocess.run(
                     [program_name] + arguments, capture_output=True, text=True
                 )
-        print_result(result.stdout, redirect_file)
+                print_result(result.stdout, redirect_file)
+            else:
+                print(f"{program_name}: command not found")
 
 
 if __name__ == "__main__":
