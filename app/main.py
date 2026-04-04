@@ -6,6 +6,16 @@ import subprocess
 BUILTINS = ["echo", "type", "exit", "pwd", "cd"]
 
 
+def extract_redirection(arguments):
+    if ">" in arguments:
+        idx = arguments.index(">")
+        return arguments[:idx], arguments[idx + 1], "w"
+    elif "1>" in arguments:
+        idx = arguments.index("1>")
+        return arguments[:idx], arguments[idx + 1], "w"
+    return arguments, None, None
+
+
 def exist_in_path(filename):
     if not filename:
         return False
@@ -16,13 +26,12 @@ def exist_in_path(filename):
     return False
 
 
-def print_result(arguments, result):
-
-    if ">" in arguments or "1>" in arguments:
-        with open(arguments[-1], "w") as f:
-            f.write(str(" ".join(arguments[:-2])))
+def print_result(output, redirect_file=None, mode="w"):
+    if redirect_file:
+        with open(redirect_file, mode) as f:
+            f.write(output)
     else:
-        sys.stdout.write(str(result))
+        sys.stdout.write(output)
         sys.stdout.flush()
 
 
@@ -76,6 +85,7 @@ def main():
             continue
         program_name = parts[0]
         arguments = parts[1:]
+        arguments, redirect_file, mode = extract_redirection(arguments)
 
         if program_name == "exit":
             break
@@ -90,36 +100,30 @@ def main():
                 print(f"cd: {path}: No such file or directory")
 
         elif program_name == "pwd":
-            print_result(arguments, os.getcwd())
+            print_result(os.getcwd(), redirect_file)
         elif program_name == "echo":
             result = " ".join(arguments)
-            print_result(arguments, result)
+            print_result(result, redirect_file)
         elif program_name == "type":
             if not arguments:
                 continue
             arg = arguments[0]
             if arg in BUILTINS:
-                print_result(arguments, f"{arg} is a shell builtin")
+                result = f"{arg} is a shell builtin\n"
             else:
                 path = exist_in_path(arg)
                 if path:
-                    print_result(arguments, f"{arg} is {path}")
+                    result = f"{arg} is {path}\n"
                 else:
-                    print(f"{arg}: not found")
+                    result = f"{arg}: not found\n"
+            print_result(result, redirect_file)
         else:
             full_path = exist_in_path(program_name)
             if full_path:
-                if ">" in arguments:
-                    idx = arguments.index(">")
-                    real_args = arguments[:idx]
-                else:
-                    real_args = arguments
                 result = subprocess.run(
-                    [program_name] + real_args, capture_output=True, text=True
+                    [program_name] + arguments, capture_output=True, text=True
                 )
-                print_result(arguments, result.stdout)
-            else:
-                print(f"{program_name}: command not found")
+        print_result(result.stdout, redirect_file)
 
 
 if __name__ == "__main__":
