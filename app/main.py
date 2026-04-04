@@ -125,6 +125,9 @@ def main():
                     [program_name] + arguments, capture_output=True, text=True
                 )
                 print_result(result.stdout, redirect_file)
+                if result.stderr:
+                    sys.stderr.write(result.stderr)
+                    sys.stderr.flush()
             else:
                 print(f"{program_name}: command not found")
 
