@@ -7,6 +7,25 @@ import subprocess
 BUILTINS = ["echo", "type", "exit", "pwd", "cd"]
 
 
+def get_path_executables():
+    executables = set()
+    path_env = os.environ.get("PATH", "")
+
+    for directory in path_env.split(":"):
+        if os.path.isdir(directory):
+            try:
+                for filename in os.listdir(directory):
+                    file_path = os.path.join(directory, filename)
+                    if os.path.isfile(file_path) and os.access(file_path, os.X_OK):
+                        executables.add(filename)
+            except PermissionError:
+                continue
+    return list(executables)
+
+
+ALL_COMMANDS = sorted(list(set(BUILTINS) | set(get_path_executables())))
+
+
 def extract_redirection(arguments):
     extracted_arguments = {"stdout": None, "stderr": None, "args": [], "mode": "w"}
     i = 0
@@ -37,13 +56,15 @@ def extract_redirection(arguments):
 
 def complete(text, state):
     if text == "":
-        matches = BUILTINS
+        matches = ALL_COMMANDS
     else:
-        matches = [x for x in BUILTINS if x.startswith(text)]
+        matches = [x for x in ALL_COMMANDS if x.startswith(text)]
     if state >= len(matches):
         return None
-    else:
+    match = matches[state]
+    if len(matches) == 1:
         return matches[state] + " "
+    return match
 
 
 def exist_in_path(filename):
