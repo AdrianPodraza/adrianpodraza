@@ -42,15 +42,15 @@ def print_result(output, error, redirect_file=None, redirect_file_err=None, mode
     if redirect_file:
         with open(redirect_file, mode) as f:
             f.write(output)
+    else:
+        sys.stdout.write(output)
+        sys.stdout.flush()
     if redirect_file_err:
         with open(redirect_file_err, mode) as f:
             f.write(error)
-    if redirect_file is None:
-        sys.stdout.write(output)
-        sys.stdout.flush()
-    if redirect_file_err is None:
-        sys.stdout.write(output)
-        sys.stdout.flush()
+    else:
+        sys.stderr.write(error)
+        sys.stderr.flush()
 
 
 def parse_command(command_str):
