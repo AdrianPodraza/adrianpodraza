@@ -38,14 +38,14 @@ def exist_in_path(filename):
     return False
 
 
-def print_result(output, redirect_file=None, redirect_file_err=None, mode="w"):
+def print_result(output, error, redirect_file=None, redirect_file_err=None, mode="w"):
     if redirect_file:
         with open(redirect_file, mode) as f:
             f.write(output)
     if redirect_file_err:
         with open(redirect_file_err, mode) as f:
-            f.write(output)
-    if redirect_file is None and redirect_file_err is None:
+            f.write(error)
+    if redirect_file is None:
         sys.stdout.write(output)
         sys.stdout.flush()
 
@@ -104,6 +104,7 @@ def main():
         redirect_file_out = extracted_arguments["stdout"]
         redirect_file_err = extracted_arguments["stderr"]
         arguments = extracted_arguments["args"]
+        error, result = None, None
         if program_name == "exit":
             break
 
@@ -118,10 +119,10 @@ def main():
 
         elif program_name == "pwd":
             result = os.getcwd() + "\n"
-            print_result(result, redirect_file_out, redirect_file_err)
+            print_result(result, error, redirect_file_out, redirect_file_err)
         elif program_name == "echo":
             result = " ".join(arguments) + "\n"
-            print_result(result, redirect_file_out, redirect_file_err)
+            print_result(result, error, redirect_file_out, redirect_file_err)
         elif program_name == "type":
             if not arguments:
                 continue
@@ -133,17 +134,19 @@ def main():
                 if path:
                     result = f"{arg} is {path}\n"
                 else:
-                    result = f"{arg}: not found\n"
-            print_result(result, redirect_file_out, redirect_file_err)
+                    error = f"{arg}: not found\n"
+            print_result(result, error, redirect_file_out, redirect_file_err)
         else:
             full_path = exist_in_path(program_name)
             if full_path:
                 result = subprocess.run(
                     [program_name] + arguments, capture_output=True, text=True
                 )
-                print_result(result.stdout, redirect_file_out, redirect_file_err)
+                print_result(result.stdout, error, redirect_file_out, redirect_file_err)
                 if result.stderr:
-                    print_result(result.stderr, redirect_file_out, redirect_file_err)
+                    print_result(
+                        result.stderr, error, redirect_file_out, redirect_file_err
+                    )
             else:
                 print(f"{program_name}: command not found")
 
