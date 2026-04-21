@@ -145,11 +145,9 @@ def main():
                 result = subprocess.run(
                     [program_name] + arguments, capture_output=True, text=True
                 )
-                print_result(result.stdout, error, redirect_file_out, redirect_file_err)
-                if result.stderr:
-                    print_result(
-                        result, result.stderr, redirect_file_out, redirect_file_err
-                    )
+                print_result(
+                    result.stdout, result.stderr, redirect_file_out, redirect_file_err
+                )
             else:
                 print(f"{program_name}: command not found")
 
