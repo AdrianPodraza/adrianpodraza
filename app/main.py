@@ -7,14 +7,10 @@ BUILTINS = ["echo", "type", "exit", "pwd", "cd"]
 
 
 def extract_redirection(arguments):
-    extracted_arguments = {"stdout": None, "stderr": None, "args": []}
+    extracted_arguments = {"stdout": None, "stderr": None, "args": [], "mode": "w"}
     i = 0
     while i < len(arguments):
-        if arguments[i] == ">":
-            extracted_arguments["stdout"] = arguments[i + 1]
-            i += 2
-            continue
-        elif arguments[i] == "1>":
+        if arguments[i] == ">" or arguments[i] == "1>":
             extracted_arguments["stdout"] = arguments[i + 1]
             i += 2
             continue
@@ -22,10 +18,15 @@ def extract_redirection(arguments):
             extracted_arguments["stderr"] = arguments[i + 1]
             i += 2
             continue
+        elif arguments[i] == ">>" or arguments[i] == "1>>":
+            extracted_arguments["stdout"] = arguments[i + 1]
+            extracted_arguments["mode"] = "a"
+            i += 2
+            continue
         else:
             extracted_arguments["args"].append(arguments[i])
             i += 1
-    return extracted_arguments, "w"
+    return extracted_arguments
 
 
 def exist_in_path(filename):
@@ -103,10 +104,11 @@ def main():
             continue
         program_name = parts[0]
         arguments = parts[1:]
-        extracted_arguments, mode = extract_redirection(arguments)
+        extracted_arguments = extract_redirection(arguments)
         redirect_file_out = extracted_arguments["stdout"]
         redirect_file_err = extracted_arguments["stderr"]
         arguments = extracted_arguments["args"]
+        mode = extracted_arguments["mode"]
         error, result = "", ""
         if program_name == "exit":
             break
@@ -122,10 +124,10 @@ def main():
 
         elif program_name == "pwd":
             result = os.getcwd() + "\n"
-            print_result(result, error, redirect_file_out, redirect_file_err)
+            print_result(result, error, redirect_file_out, redirect_file_err, mode)
         elif program_name == "echo":
             result = " ".join(arguments) + "\n"
-            print_result(result, error, redirect_file_out, redirect_file_err)
+            print_result(result, error, redirect_file_out, redirect_file_err, mode)
         elif program_name == "type":
             if not arguments:
                 continue
@@ -138,7 +140,7 @@ def main():
                     result = f"{arg} is {path}\n"
                 else:
                     error = f"{arg}: not found\n"
-            print_result(result, error, redirect_file_out, redirect_file_err)
+            print_result(result, error, redirect_file_out, redirect_file_err, mode)
         else:
             full_path = exist_in_path(program_name)
             if full_path:
@@ -146,7 +148,11 @@ def main():
                     [program_name] + arguments, capture_output=True, text=True
                 )
                 print_result(
-                    result.stdout, result.stderr, redirect_file_out, redirect_file_err
+                    result.stdout,
+                    result.stderr,
+                    redirect_file_out,
+                    redirect_file_err,
+                    mode,
                 )
             else:
                 print(f"{program_name}: command not found")
