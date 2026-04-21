@@ -45,7 +45,7 @@ def print_result(output, redirect_file=None, redirect_file_err=None, mode="w"):
     if redirect_file_err:
         with open(redirect_file_err, mode) as f:
             f.write(output)
-    else:
+    if redirect_file is None and redirect_file_err is None:
         sys.stdout.write(output)
         sys.stdout.flush()
 
