@@ -7,23 +7,20 @@ BUILTINS = ["echo", "type", "exit", "pwd", "cd"]
 
 
 def extract_redirection(arguments):
-    extracted_arguments = {}
-    for i in range(len(arguments)):
+    extracted_arguments = {"stdout": None, "stderr": None, "args": []}
+    i = 0
+    while i < len(arguments):
         if arguments[i] == ">":
             extracted_arguments["stdout"] = arguments[i + 1]
             i += 2
-        if arguments[i] == "1>":
+            continue
+        elif arguments[i] == "1>":
             extracted_arguments["stdout"] = arguments[i + 1]
-            i += 2
-        if arguments[i] == "2>":
+        elif arguments[i] == "2>":
             extracted_arguments["stderr"] = arguments[i + 1]
-            i += 2
         else:
-            extracted_arguments["args"] += arguments[i]
-
-        return extracted_arguments, "w"
-
-    return extracted_arguments, None
+            extracted_arguments["args"].append(arguments[i])
+    return extracted_arguments, "w"
 
 
 def exist_in_path(filename):
@@ -101,6 +98,9 @@ def main():
         extracted_arguments, mode = extract_redirection(arguments)
         redirect_file_out = extracted_arguments["stdout"]
         redirect_file_err = extracted_arguments["stderr"]
+        arguments = extracted_arguments["args"]
+        print(extracted_arguments)
+        print(redirect_file_err, redirect_file_out, arguments)
         if program_name == "exit":
             break
 
