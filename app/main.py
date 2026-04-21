@@ -23,6 +23,11 @@ def extract_redirection(arguments):
             extracted_arguments["mode"] = "a"
             i += 2
             continue
+        elif arguments[i] == "2>>":
+            extracted_arguments["stderr"] = arguments[i + 1]
+            extracted_arguments["mode"] = "a"
+            i += 2
+            continue
         else:
             extracted_arguments["args"].append(arguments[i])
             i += 1
