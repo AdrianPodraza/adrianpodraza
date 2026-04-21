@@ -1,3 +1,4 @@
+import readline
 import sys
 import os
 import subprocess
@@ -32,6 +33,17 @@ def extract_redirection(arguments):
             extracted_arguments["args"].append(arguments[i])
             i += 1
     return extracted_arguments
+
+
+def complete(text, state):
+    if text == "":
+        matches = BUILTINS
+    else:
+        matches = [x for x in BUILTINS if x.startswith(text)]
+    if state >= len(matches):
+        return None
+    else:
+        return matches[state] + " "
 
 
 def exist_in_path(filename):
@@ -97,6 +109,8 @@ def parse_command(command_str):
 
 
 def main():
+    readline.parse_and_bind("tab: complete")
+    readline.set_completer(complete)
     while True:
         sys.stdout.write("$ ")
         sys.stdout.flush()
