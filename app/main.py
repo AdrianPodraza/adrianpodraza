@@ -104,7 +104,7 @@ def main():
         redirect_file_out = extracted_arguments["stdout"]
         redirect_file_err = extracted_arguments["stderr"]
         arguments = extracted_arguments["args"]
-        error, result = None, None
+        error, result = "", ""
         if program_name == "exit":
             break
 
