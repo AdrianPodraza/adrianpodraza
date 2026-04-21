@@ -16,10 +16,15 @@ def extract_redirection(arguments):
             continue
         elif arguments[i] == "1>":
             extracted_arguments["stdout"] = arguments[i + 1]
+            i += 2
+            continue
         elif arguments[i] == "2>":
             extracted_arguments["stderr"] = arguments[i + 1]
+            i += 2
+            continue
         else:
             extracted_arguments["args"].append(arguments[i])
+            i += 1
     return extracted_arguments, "w"
 
 
@@ -99,8 +104,6 @@ def main():
         redirect_file_out = extracted_arguments["stdout"]
         redirect_file_err = extracted_arguments["stderr"]
         arguments = extracted_arguments["args"]
-        print(extracted_arguments)
-        print(redirect_file_err, redirect_file_out, arguments)
         if program_name == "exit":
             break
 
