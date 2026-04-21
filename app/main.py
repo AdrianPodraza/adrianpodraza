@@ -143,8 +143,7 @@ def main():
                 )
                 print_result(result.stdout, redirect_file_out, redirect_file_err)
                 if result.stderr:
-                    sys.stderr.write(result.stderr)
-                    sys.stderr.flush()
+                    print_result(result.stderr, redirect_file_out, redirect_file_err)
             else:
                 print(f"{program_name}: command not found")
 
