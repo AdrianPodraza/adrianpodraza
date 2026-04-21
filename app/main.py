@@ -133,10 +133,9 @@ def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
     while True:
-        sys.stdout.write("$ ")
-        sys.stdout.flush()
+        line = input("$ ")
         try:
-            line = input().strip()
+            line = line.strip()
         except EOFError:
             break
         parts = parse_command(line)
