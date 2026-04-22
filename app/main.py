@@ -55,15 +55,22 @@ def extract_redirection(arguments):
 
 
 def complete(text, state):
+    full_line = readline.get_line_buffer()
+    full_line_parts = full_line.split(" ")
+    cur_dir = os.getcwd()
+    files = [file for file in os.listdir(cur_dir)]
+    matches = []
     if text == "":
         matches = ALL_COMMANDS
-    else:
+    elif len(full_line_parts) < 2:
         matches = [x for x in ALL_COMMANDS if x.startswith(text)]
+    elif len(full_line_parts) >= 2:
+        matches = [x for x in files if x.startswith(text)]
     if state >= len(matches):
         return None
     match = matches[state]
     if len(matches) == 1:
-        return matches[state] + " "
+        return match + " "
     return match
 
 
@@ -132,6 +139,7 @@ def parse_command(command_str):
 def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
+    readline.set_completer_delims(" \t\n")
     while True:
         line = input("$ ")
         try:
