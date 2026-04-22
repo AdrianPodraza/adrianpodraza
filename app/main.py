@@ -58,26 +58,40 @@ def complete(text, state):
     full_line = readline.get_line_buffer()
     full_line_parts = full_line.split(" ")
     last_part = full_line_parts[-1]
+
+    # Określamy katalog, w którym szukamy
     if "/" in last_part:
         sub_dir = os.path.dirname(last_part)
         target_dir = os.path.join(os.getcwd(), sub_dir)
+        # Prefiks, który musimy dodać do wyników, żeby readline wiedziało,
+        # że uzupełniamy ścieżkę, a nie samo słowo (np. "banana/pear/")
+        path_prefix = sub_dir + "/"
     else:
         target_dir = os.getcwd()
+        path_prefix = ""
 
-    files = [file for file in os.listdir(target_dir)]
+    # Pobieramy pliki i dodajemy im prefiks ścieżki
+    try:
+        files = [path_prefix + file for file in os.listdir(target_dir)]
+    except FileNotFoundError:
+        files = []
+
     matches = []
     if text == "":
         matches = ALL_COMMANDS
     elif len(full_line_parts) < 2:
         matches = [x for x in ALL_COMMANDS if x.startswith(text)]
-    elif len(full_line_parts) >= 2:
+    else:
+        # Porównujemy tekst z plikami (które mają już doklejone foldery)
         matches = [x for x in files if x.startswith(text)]
+
+        # DODATEK DLA FOLDERÓW: jeśli to folder, dodaj '/', jeśli plik, dodaj spację
+        matches = [x + "/" if os.path.isdir(x) else x + " " for x in matches]
+
     if state >= len(matches):
         return None
-    match = matches[state]
-    if len(matches) == 1:
-        return match + " "
-    return match
+
+    return matches[state]
 
 
 def exist_in_path(filename):
@@ -145,7 +159,7 @@ def parse_command(command_str):
 def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
-    readline.set_completer_delims(" /\t\n")
+    readline.set_completer_delims(" \t\n")
     while True:
         line = input("$ ")
         try:
