@@ -23,9 +23,6 @@ def get_path_executables():
     return list(executables)
 
 
-ALL_COMMANDS = sorted(list(set(BUILTINS) | set(get_path_executables())))
-
-
 def extract_redirection(arguments):
     extracted_arguments = {"stdout": None, "stderr": None, "args": [], "mode": "w"}
     i = 0
@@ -54,44 +51,44 @@ def extract_redirection(arguments):
     return extracted_arguments
 
 
+ALL_COMMANDS = sorted(list(set(BUILTINS) | set(get_path_executables())))
+
+
 def complete(text, state):
     full_line = readline.get_line_buffer()
     full_line_parts = full_line.split(" ")
+
+    if len(full_line_parts) <= 1:
+        matches = [x for x in ALL_COMMANDS if x.startswith(text)]
+        if state < len(matches):
+            return matches[state] + " "
+        return None
+
     last_part = full_line_parts[-1]
 
-    # Określamy katalog, w którym szukamy
     if "/" in last_part:
         sub_dir = os.path.dirname(last_part)
         target_dir = os.path.join(os.getcwd(), sub_dir)
-        # Prefiks, który musimy dodać do wyników, żeby readline wiedziało,
-        # że uzupełniamy ścieżkę, a nie samo słowo (np. "banana/pear/")
         path_prefix = sub_dir + "/"
     else:
         target_dir = os.getcwd()
         path_prefix = ""
 
-    # Pobieramy pliki i dodajemy im prefiks ścieżki
     try:
-        files = [path_prefix + file for file in os.listdir(target_dir)]
+        files = [path_prefix + f for f in os.listdir(target_dir)]
     except FileNotFoundError:
-        files = []
-
-    matches = []
-    if text == "":
-        matches = ALL_COMMANDS
-    elif len(full_line_parts) < 2:
-        matches = [x for x in ALL_COMMANDS if x.startswith(text)]
-    else:
-        # Porównujemy tekst z plikami (które mają już doklejone foldery)
-        matches = [x for x in files if x.startswith(text)]
-
-        # DODATEK DLA FOLDERÓW: jeśli to folder, dodaj '/', jeśli plik, dodaj spację
-        matches = [x + "/" if os.path.isdir(x) else x + " " for x in matches]
-
-    if state >= len(matches):
         return None
 
-    return matches[state]
+    matches = [x for x in files if x.startswith(text)]
+
+    if state < len(matches):
+        match = matches[state]
+        if os.path.isdir(match):
+            return match + "/"
+        else:
+            return match + " "
+
+    return None
 
 
 def exist_in_path(filename):
