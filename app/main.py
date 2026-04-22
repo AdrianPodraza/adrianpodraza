@@ -57,11 +57,14 @@ def extract_redirection(arguments):
 def complete(text, state):
     full_line = readline.get_line_buffer()
     full_line_parts = full_line.split(" ")
-    cur_dir = full_line_parts[-1].rsplit("/")[0]
-    cur_dir = os.getcwd()
-    if "/" in full_line_parts[-1]:
-        cur_dir = cur_dir + "/" + full_line_parts[-1].rsplit("/")[0]
-    files = [file for file in os.listdir(cur_dir)]
+    last_part = full_line_parts[-1]
+    if "/" in last_part:
+        sub_dir = os.path.dirname(last_part)
+        target_dir = os.path.join(os.getcwd(), sub_dir)
+    else:
+        target_dir = os.getcwd()
+
+    files = [file for file in os.listdir(target_dir)]
     matches = []
     if text == "":
         matches = ALL_COMMANDS
