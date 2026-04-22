@@ -57,7 +57,10 @@ def extract_redirection(arguments):
 def complete(text, state):
     full_line = readline.get_line_buffer()
     full_line_parts = full_line.split(" ")
+    cur_dir = full_line_parts[-1].rsplit("/")[0]
     cur_dir = os.getcwd()
+    if "/" in full_line_parts[-1]:
+        cur_dir = cur_dir + "/" + full_line_parts[-1].rsplit("/")[0]
     files = [file for file in os.listdir(cur_dir)]
     matches = []
     if text == "":
@@ -139,7 +142,7 @@ def parse_command(command_str):
 def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
-    readline.set_completer_delims(" \t\n")
+    readline.set_completer_delims(" /\t\n")
     while True:
         line = input("$ ")
         try:
