@@ -230,7 +230,7 @@ def execute_pipeline(pipeline):
     cmd_args2 = pipeline[1]
 
     p1 = subprocess.Popen(
-        cmd_args1, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        cmd_args1, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1
     )
     p2 = subprocess.Popen(
         cmd_args2,
@@ -238,6 +238,7 @@ def execute_pipeline(pipeline):
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        bufsize=1,
     )
 
     p1.stdout.close()
