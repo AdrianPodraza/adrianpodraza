@@ -23,82 +23,129 @@ def get_path_executables():
 
 
 def extract_redirection(arguments):
-    extracted_arguments = {"stdout": None, "stderr": None, "args": [], "mode": "w"}
+    extracted = {"stdout": None, "stderr": None, "args": [], "mode": "w"}
     i = 0
     while i < len(arguments):
         if arguments[i] in (">", "1>"):
-            extracted_arguments["stdout"] = arguments[i + 1]
+            extracted["stdout"] = arguments[i + 1]
             i += 2
         elif arguments[i] == "2>":
-            extracted_arguments["stderr"] = arguments[i + 1]
+            extracted["stderr"] = arguments[i + 1]
             i += 2
         elif arguments[i] in (">>", "1>>"):
-            extracted_arguments["stdout"] = arguments[i + 1]
-            extracted_arguments["mode"] = "a"
+            extracted["stdout"] = arguments[i + 1]
+            extracted["mode"] = "a"
             i += 2
         elif arguments[i] == "2>>":
-            extracted_arguments["stderr"] = arguments[i + 1]
-            extracted_arguments["mode"] = "a"
+            extracted["stderr"] = arguments[i + 1]
+            extracted["mode"] = "a"
             i += 2
         else:
-            extracted_arguments["args"].append(arguments[i])
+            extracted["args"].append(arguments[i])
             i += 1
-    return extracted_arguments
+    return extracted
 
 
-ALL_COMMANDS = sorted(list(set(BUILTINS) | set(get_path_executables())))
+def parse_command(command_str):
+    if not command_str:
+        return []
+
+    pipeline = []
+    current_cmd = []
+    current_word = []
+    in_single = False
+    in_double = False
+    escaped = False
+
+    for char in command_str:
+        if escaped:
+            current_word.append(char)
+            escaped = False
+            continue
+
+        if char == "\\" and not in_single:
+            escaped = True
+            continue
+
+        if char == "'" and not in_double:
+            in_single = not in_single
+            continue
+
+        if char == '"' and not in_single:
+            in_double = not in_double
+            continue
+
+        if char == "|" and not in_single and not in_double:
+            if current_word:
+                current_cmd.append("".join(current_word))
+                current_word = []
+            if current_cmd:
+                pipeline.append(current_cmd)
+                current_cmd = []
+            continue
+
+        if char == " " and not in_single and not in_double:
+            if current_word:
+                current_cmd.append("".join(current_word))
+                current_word = []
+            continue
+
+        current_word.append(char)
+
+    if current_word:
+        current_cmd.append("".join(current_word))
+    if current_cmd:
+        pipeline.append(current_cmd)
+
+    return pipeline
+
+
+ALL_COMMANDS = sorted(set(BUILTINS) | set(get_path_executables()))
 
 
 def complete(text, state):
     full_line = readline.get_line_buffer()
-    full_line_parts = full_line.split(" ")
+    parts = full_line.split()
 
-    if len(full_line_parts) <= 1:
-        matches = [x for x in ALL_COMMANDS if x.startswith(text)]
-        if state < len(matches):
-            return matches[state] + " "
-        return None
+    if len(parts) <= 1:
+        matches = [c for c in ALL_COMMANDS if c.startswith(text)]
+        return matches[state] + " " if state < len(matches) else None
 
-    last_part = full_line_parts[-1]
+    last = parts[-1]
 
-    if "/" in last_part:
-        sub_dir = os.path.dirname(last_part)
-        target_dir = os.path.join(os.getcwd(), sub_dir)
-        path_prefix = sub_dir + "/"
+    if "/" in last:
+        sub = os.path.dirname(last)
+        target = os.path.join(os.getcwd(), sub)
+        prefix = sub + "/"
     else:
-        target_dir = os.getcwd()
-        path_prefix = ""
+        target = os.getcwd()
+        prefix = ""
 
     try:
-        files = [path_prefix + f for f in os.listdir(target_dir)]
+        files = [prefix + f for f in os.listdir(target)]
     except FileNotFoundError:
         return None
 
-    matches = [x for x in files if x.startswith(text)]
+    matches = [f for f in files if f.startswith(text)]
 
     if state < len(matches):
-        match = matches[state]
-        if os.path.isdir(match):
-            return match + "/"
-        return match + " "
+        m = matches[state]
+        return m + ("/" if os.path.isdir(m) else " ")
 
     return None
 
 
-def exist_in_path(filename):
-    if not filename:
-        return False
-    for path_dir in os.environ["PATH"].split(os.pathsep):
-        full_path = os.path.join(path_dir, filename)
-        if os.path.isfile(full_path) and os.access(full_path, os.X_OK):
-            return full_path
-    return False
+def exist_in_path(name):
+    for p in os.environ["PATH"].split(os.pathsep):
+        full = os.path.join(p, name)
+        if os.path.isfile(full) and os.access(full, os.X_OK):
+            return full
+    return None
 
 
 def run_builtin(cmd):
     name = cmd[0]
-    out = ""
-    err = ""
+    out, err = "", ""
 
     if name == "echo":
         out = " ".join(cmd[1:]) + "\n"
@@ -112,10 +159,7 @@ def run_builtin(cmd):
             out = f"{arg} is a shell builtin\n"
         else:
             path = exist_in_path(arg)
-            if path:
-                out = f"{arg} is {path}\n"
-            else:
-                err = f"{arg}: not found\n"
+            out = f"{arg} is {path}\n" if path else f"{arg}: not found\n"
 
     elif name == "cd":
         path = cmd[1] if len(cmd) > 1 else os.getenv("HOME")
@@ -140,72 +184,46 @@ def run_external(cmd, input_data):
     return p.communicate(input_data)
 
 
-def execute_command(cmd_parts):
-    extracted = extract_redirection(cmd_parts)
-    args = extracted["args"]
+def execute_command(cmd):
+    ex = extract_redirection(cmd)
+    args = ex["args"]
+
     if not args:
         return "", ""
 
-    program = args[0]
-    out, err = "", ""
+    name = args[0]
 
-    if program == "exit":
+    if name == "exit":
         sys.exit(0)
 
-    elif program == "cd":
-        path = args[1] if len(args) > 1 else os.getenv("HOME")
-        if path == "~":
-            path = os.getenv("HOME")
-        try:
-            os.chdir(path)
-        except FileNotFoundError:
-            err = f"cd: {path}: No such file or directory\n"
-        return "", err
-
-    elif program == "pwd":
-        out = os.getcwd() + "\n"
-
-    elif program == "echo":
-        out = " ".join(args[1:]) + "\n"
-
-    elif program == "type":
-        arg = args[1] if len(args) > 1 else ""
-        if arg in BUILTINS:
-            out = f"{arg} is a shell builtin\n"
-        else:
-            path = exist_in_path(arg)
-            if path:
-                out = f"{arg} is {path}\n"
-            else:
-                err = f"{arg}: not found\n"
-
+    if name in BUILTINS:
+        out, err = run_builtin(args)
     else:
-        if exist_in_path(program):
-            res = subprocess.run(args, capture_output=True, text=True)
-            out, err = res.stdout, res.stderr
+        if exist_in_path(name):
+            out, err = run_external(args, None)
         else:
-            err = f"{program}: command not found\n"
+            out, err = "", f"{name}: command not found\n"
 
     return out, err
 
 
 def execute_pipeline(pipeline):
-    input_data = None
+    data = None
 
     for cmd in pipeline:
         if cmd[0] in BUILTINS:
             out, err = run_builtin(cmd)
         else:
-            out, err = run_external(cmd, input_data)
+            out, err = run_external(cmd, data)
 
-        input_data = out
+        data = out
 
         if err:
             sys.stderr.write(err)
             sys.stderr.flush()
 
-    if input_data:
-        sys.stdout.write(input_data)
+    if data:
+        sys.stdout.write(data)
         sys.stdout.flush()
 
 
