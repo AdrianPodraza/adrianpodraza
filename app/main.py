@@ -120,16 +120,16 @@ def parse_command(command_str):
 
     if not command_str:
         return []
-
-    parsed = []
-    current = []
+    pipeline = []
+    current_cmd = []
+    current_word = []
     in_single = False
     in_double = False
     escaped = False
 
     for char in command_str:
         if escaped:
-            current.append(char)
+            current_word.append(char)
             escaped = False
             continue
         if char == "\\" and not in_single:
@@ -141,16 +141,100 @@ def parse_command(command_str):
         if char == '"' and not in_single:
             in_double = not in_double
             continue
-        if char == " " and not in_single and not in_double:
-            if current:
-                parsed.append("".join(current))
-                current = []
+        if char == "|" and not in_single and not in_double:
+            if current_word:
+                current_cmd.append("".join(current_word))
+                current_word = []
+            if current_cmd:
+                pipeline.append(current_cmd)
+                current_cmd = []
             continue
-        current.append(char)
+        if char == " " and not in_single and not in_double:
+            if current_word:
+                current_cmd.append("".join(current_word))
+                current_word = []
+            continue
+        current_word.append(char)
 
-    if current:
-        parsed.append("".join(current))
-    return parsed
+    if current_word:
+        current_cmd.append("".join(current_word))
+    if current_cmd:
+        pipeline.append(current_cmd)
+    return pipeline
+
+
+def execute_command(cmd_parts):
+    # 1. Wyciągamy przekierowania
+    # Zakładamy, że cmd_parts to np. ['echo', 'hello', '>', 'file.txt']
+    extracted = extract_redirection(cmd_parts)
+    args = extracted["args"]
+    program_name = args[0] if args else None
+
+    if not program_name:
+        return
+
+    # Przygotowujemy zmienne na wynik
+    result_out, result_err = "", ""
+    redirect_out = extracted["stdout"]
+    redirect_err = extracted["stderr"]
+    mode = extracted["mode"]
+
+    # 2. Logika Builtins
+    if program_name == "exit":
+        sys.exit(0)
+
+    elif program_name == "cd":
+        path = args[1] if len(args) > 1 else os.getenv("HOME")
+        if path == "~":
+            path = os.getenv("HOME")
+        try:
+            os.chdir(path)
+        except FileNotFoundError:
+            print(f"cd: {path}: No such file or directory")
+        return  # cd nie wypisuje nic do print_result zazwyczaj
+
+    elif program_name == "pwd":
+        result_out = os.getcwd() + "\n"
+
+    elif program_name == "echo":
+        result_out = " ".join(args[1:]) + "\n"
+
+    elif program_name == "type":
+        arg = args[1] if len(args) > 1 else ""
+        if arg in BUILTINS:
+            result_out = f"{arg} is a shell builtin\n"
+        else:
+            path = exist_in_path(arg)
+            if path:
+                result_out = f"{arg} is {path}\n"
+            else:
+                result_err = f"{arg}: not found\n"
+
+    # 3. Logika Komend Zewnętrznych
+    else:
+        full_path = exist_in_path(program_name)
+        if full_path:
+            # Używamy run dla pojedynczych komend (prościej)
+            res = subprocess.run(args, capture_output=True, text=True)
+            result_out, result_err = res.stdout, res.stderr
+        else:
+            print(f"{program_name}: command not found")
+            return
+
+    # 4. Wyświetlenie/Przekierowanie wyniku
+    print_result(result_out, result_err, redirect_out, redirect_err, mode)
+
+
+def execute_pipeline(pipeline):
+    cmd_args1 = pipeline[0]
+    cmd_args2 = pipeline[1]
+
+    p1 = subprocess.Popen(cmd_args1, stdout=subprocess.PIPE)
+    p2 = subprocess.Popen(cmd_args2, stdin=p1.stdout, stdout=subprocess.PIPE)
+
+    p1.stdout.close()
+    stdout, stderr = p2.communicate()
+    print_result(stdout, stderr)
 
 
 def main():
@@ -158,68 +242,18 @@ def main():
     readline.set_completer(complete)
     readline.set_completer_delims(" \t\n")
     while True:
-        line = input("$ ")
         try:
+            line = input("$ ")
             line = line.strip()
         except EOFError:
             break
-        parts = parse_command(line)
-        if not parts:
-            continue
-        program_name = parts[0]
-        arguments = parts[1:]
-        extracted_arguments = extract_redirection(arguments)
-        redirect_file_out = extracted_arguments["stdout"]
-        redirect_file_err = extracted_arguments["stderr"]
-        arguments = extracted_arguments["args"]
-        mode = extracted_arguments["mode"]
-        error, result = "", ""
-        if program_name == "exit":
-            break
 
-        elif program_name == "cd":
-            path = arguments[0] if arguments else os.getenv("HOME")
-            if path == "~":
-                path = os.getenv("HOME")
-            if os.path.isdir(path):
-                os.chdir(path)
-            else:
-                print(f"cd: {path}: No such file or directory")
-
-        elif program_name == "pwd":
-            result = os.getcwd() + "\n"
-            print_result(result, error, redirect_file_out, redirect_file_err, mode)
-        elif program_name == "echo":
-            result = " ".join(arguments) + "\n"
-            print_result(result, error, redirect_file_out, redirect_file_err, mode)
-        elif program_name == "type":
-            if not arguments:
-                continue
-            arg = arguments[0]
-            if arg in BUILTINS:
-                result = f"{arg} is a shell builtin\n"
-            else:
-                path = exist_in_path(arg)
-                if path:
-                    result = f"{arg} is {path}\n"
-                else:
-                    error = f"{arg}: not found\n"
-            print_result(result, error, redirect_file_out, redirect_file_err, mode)
+        pipeline = parse_command(line)
+        if len(pipeline) == 1:
+            execute_command(pipeline[0])
+            print(pipeline)
         else:
-            full_path = exist_in_path(program_name)
-            if full_path:
-                result = subprocess.run(
-                    [program_name] + arguments, capture_output=True, text=True
-                )
-                print_result(
-                    result.stdout,
-                    result.stderr,
-                    redirect_file_out,
-                    redirect_file_err,
-                    mode,
-                )
-            else:
-                print(f"{program_name}: command not found")
+            print(pipeline)
 
 
 if __name__ == "__main__":
