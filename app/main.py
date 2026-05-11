@@ -239,8 +239,13 @@ def execute_pipeline(pipeline):
     )
 
     p1.stdout.close()
-    stdout, stderr = p2.communicate()
-    print_result(stdout, stderr)
+    try:
+        stdout, stderr = p2.communicate()
+        p1.terminate()
+        print_result(stdout, stderr)
+    except Exception as e:
+        p1.terminate()
+        p2.terminate()
 
 
 def main():
