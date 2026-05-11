@@ -268,7 +268,6 @@ def main():
             execute_command(pipeline[0])
 
         else:
-            print(pipeline, file=sys.stderr)
             execute_pipeline(pipeline)
 
 
