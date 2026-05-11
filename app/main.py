@@ -217,57 +217,75 @@ def execute_command(cmd_parts):
 
 
 def execute_pipeline(pipeline):
-    processes = []
     prev_read = None
+    prev_output = None  # 🔥 klucz: trzymamy output builtin
 
     for i, cmd in enumerate(pipeline):
         is_last = i == len(pipeline) - 1
 
-        # pipe setup
-        if not is_last:
-            r, w = os.pipe()
-        else:
-            r, w = None, None
-
-        stdin = prev_read
-
-        # 🔥 BUILTIN CHECK (KLUCZ FIXA)
+        # =========================
+        # 1. BUILTIN (no subprocess)
+        # =========================
         if not exist_in_path(cmd[0]):
             out, err = execute_command(cmd)
 
-            # jeśli jest kolejny krok pipeline → podaj output dalej
-            if w is not None:
-                os.write(w, out.encode())
-                os.close(w)
+            # builtin NIE używa pipe FD
+            prev_output = out
 
-            if prev_read is not None:
-                os.close(prev_read)
+            # jeśli to ostatni element → od razu print
+            if is_last:
+                sys.stdout.write(prev_output)
+                sys.stdout.flush()
 
-            prev_read = r
             continue
 
-        # EXTERNAL COMMAND
+        # =========================
+        # 2. EXTERNAL COMMAND
+        # =========================
+        if is_last:
+            stdout_target = subprocess.PIPE
+        else:
+            r, w = os.pipe()
+            stdout_target = w
+
+        stdin_target = prev_read
+
         p = subprocess.Popen(
             cmd,
-            stdin=stdin,
-            stdout=w if w is not None else None,
+            stdin=stdin_target,
+            stdout=stdout_target,
             stderr=subprocess.PIPE,
+            text=True,
         )
 
-        processes.append(p)
-
-        # cleanup parent
+        # cleanup poprzedniego pipe
         if prev_read is not None:
             os.close(prev_read)
 
-        if w is not None:
+        # jeśli to nie last, ustaw next input
+        if not is_last:
             os.close(w)
+            prev_read = r
 
-        prev_read = r
+        # =========================
+        # 3. LAST PROCESS OUTPUT
+        # =========================
+        if is_last:
+            out, err = p.communicate()
 
-    # wait for last process
-    if processes:
-        processes[-1].wait()
+            # jeśli wcześniej był builtin → nadpisz
+            if prev_output is not None:
+                out = prev_output
+
+            if out:
+                sys.stdout.write(out)
+                sys.stdout.flush()
+
+            if err:
+                sys.stderr.write(err)
+                sys.stderr.flush()
+
+        prev_read = None
 
 
 def main():
