@@ -228,16 +228,6 @@ def execute_pipeline(pipeline):
         else:
             r, w = None, None
 
-        # BUILTIN CHECK (tylko echo/pwd/type sensowne w pipeline)
-        if cmd[0] in BUILTINS and cmd[0] not in ["cd", "exit"]:
-            out, err = execute_command(cmd)
-            os.write(w, out.encode() if w else b"")
-            os.close(w)
-            if prev_pipe_read:
-                os.close(prev_pipe_read)
-            prev_pipe_read = r
-            continue
-
         stdin = prev_pipe_read
         stdout = w
 
