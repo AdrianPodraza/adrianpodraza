@@ -169,13 +169,11 @@ def execute_command(cmd_parts):
     program_name = args[0] if args else None
 
     if not program_name:
-        return
+        return "", ""
 
     result_out, result_err = "", ""
-    redirect_out = extracted["stdout"]
-    redirect_err = extracted["stderr"]
-    mode = extracted["mode"]
 
+    # BUILTINS
     if program_name == "exit":
         sys.exit(0)
 
@@ -186,8 +184,8 @@ def execute_command(cmd_parts):
         try:
             os.chdir(path)
         except FileNotFoundError:
-            print(f"cd: {path}: No such file or directory")
-        return
+            result_err = f"cd: {path}: No such file or directory\n"
+        return "", result_err
 
     elif program_name == "pwd":
         result_out = os.getcwd() + "\n"
@@ -206,35 +204,54 @@ def execute_command(cmd_parts):
             else:
                 result_err = f"{arg}: not found\n"
 
+    # EXTERNAL COMMANDS
     else:
         full_path = exist_in_path(program_name)
         if full_path:
             res = subprocess.run(args, capture_output=True, text=True)
             result_out, result_err = res.stdout, res.stderr
         else:
-            print(f"{program_name}: command not found")
-            return
+            result_err = f"{program_name}: command not found\n"
 
-    print_result(result_out, result_err, redirect_out, redirect_err, mode)
+    return result_out, result_err
 
 
 def execute_pipeline(pipeline):
     processes = []
-    prev_pipe = None
+    prev_pipe_read = None
+
     for i, cmd in enumerate(pipeline):
-        if i < len(pipeline) - 1:
+        is_last = i == len(pipeline) - 1
+
+        if not is_last:
             r, w = os.pipe()
         else:
             r, w = None, None
-        stdin = prev_pipe
+
+        # BUILTIN CHECK (tylko echo/pwd/type sensowne w pipeline)
+        if cmd[0] in BUILTINS and cmd[0] not in ["cd", "exit"]:
+            out, err = execute_command(cmd)
+            os.write(w, out.encode() if w else b"")
+            os.close(w)
+            if prev_pipe_read:
+                os.close(prev_pipe_read)
+            prev_pipe_read = r
+            continue
+
+        stdin = prev_pipe_read
         stdout = w
+
         p = subprocess.Popen(cmd, stdin=stdin, stdout=stdout)
+
         processes.append(p)
-        if prev_pipe is not None:
-            os.close(prev_pipe)
+
+        if prev_pipe_read is not None:
+            os.close(prev_pipe_read)
+
         if w is not None:
             os.close(w)
-        prev_pipe = r
+
+        prev_pipe_read = r
 
     processes[-1].wait()
 
@@ -243,17 +260,36 @@ def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
     readline.set_completer_delims(" \t\n")
+
     while True:
         try:
-            line = input("$ ")
-            line = line.strip()
+            line = input("$ ").strip()
         except EOFError:
             break
 
         pipeline = parse_command(line)
-        if len(pipeline) == 1:
-            execute_command(pipeline[0])
 
+        # SINGLE COMMAND
+        if len(pipeline) == 1:
+            out, err = execute_command(pipeline[0])
+
+            ex = extract_redirection(pipeline[0])
+
+            if ex["stdout"] or ex["stderr"]:
+                mode = ex["mode"]
+
+                if ex["stdout"]:
+                    with open(ex["stdout"], mode) as f:
+                        f.write(out)
+
+                if ex["stderr"]:
+                    with open(ex["stderr"], mode) as f:
+                        f.write(err)
+            else:
+                sys.stdout.write(out)
+                sys.stderr.write(err)
+
+        # PIPELINE
         else:
             execute_pipeline(pipeline)
 
