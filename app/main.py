@@ -230,29 +230,37 @@ def execute_pipeline(pipeline):
     cmd_args2 = pipeline[1]
 
     p1 = subprocess.Popen(
-        cmd_args1, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1
+        cmd_args1,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
     )
+
     p2 = subprocess.Popen(
         cmd_args2,
         stdin=p1.stdout,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
-        bufsize=1,
     )
 
     p1.stdout.close()
+
     try:
-        stdout = p2.stdout.read()
-        stderr = p2.stderr.read()
-        p2.wait()
+        stdout, stderr = p2.communicate()
+
         if p1.poll() is None:
             p1.kill()
+
         p1.wait()
-        print_result(stdout, stderr)
-    except Exception as e:
+
+        print_result(
+            stdout.decode(),
+            stderr.decode(),
+        )
+
+    except Exception:
         if p1.poll() is None:
             p1.kill()
+
         if p2.poll() is None:
             p2.kill()
 
