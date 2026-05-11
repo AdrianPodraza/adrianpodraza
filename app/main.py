@@ -219,21 +219,24 @@ def execute_command(cmd_parts):
 
 
 def execute_pipeline(pipeline):
-    cmd_args1 = pipeline[0]
-    cmd_args2 = pipeline[1]
+    processes = []
+    prev_pipe = None
+    for i, cmd in enumerate(pipeline):
+        if i < len(pipeline) - 1:
+            r, w = os.pipe()
+        else:
+            r, w = None, None
+        stdin = prev_pipe
+        stdout = w
+        p = subprocess.Popen(cmd, stdin=stdin, stdout=stdout)
+        processes.append(p)
+        if prev_pipe is not None:
+            os.close(prev_pipe)
+        if w is not None:
+            os.close(w)
+        prev_pipe = r
 
-    p1 = subprocess.Popen(
-        cmd_args1,
-        stdout=subprocess.PIPE,
-    )
-
-    p2 = subprocess.Popen(
-        cmd_args2,
-        stdin=p1.stdout,
-    )
-
-    p1.stdout.close()
-    p2.communicate()
+    processes[-1].wait()
 
 
 def main():
