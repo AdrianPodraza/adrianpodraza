@@ -229,13 +229,18 @@ def execute_pipeline(pipeline):
     cmd_args1 = pipeline[0]
     cmd_args2 = pipeline[1]
 
-    p1 = subprocess.Popen(cmd_args1, stdout=subprocess.PIPE)
-    p2 = subprocess.Popen(cmd_args2, stdin=p1.stdout, stdout=subprocess.PIPE)
+    p1 = subprocess.Popen(cmd_args1, stdout=subprocess.PIPE, text=True)
+    p2 = subprocess.Popen(
+        cmd_args2,
+        stdin=p1.stdout,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
 
     p1.stdout.close()
     stdout, stderr = p2.communicate()
-    result = print_result(stdout, stderr)
-    return result
+    print_result(stdout, stderr)
 
 
 def main():
@@ -254,7 +259,7 @@ def main():
             execute_command(pipeline[0])
 
         else:
-            print(execute_pipeline(pipeline))
+            execute_pipeline(pipeline)
 
 
 if __name__ == "__main__":
