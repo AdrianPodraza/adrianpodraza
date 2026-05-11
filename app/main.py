@@ -218,32 +218,56 @@ def execute_command(cmd_parts):
 
 def execute_pipeline(pipeline):
     processes = []
-    prev_pipe_read = None
+    prev_read = None
 
     for i, cmd in enumerate(pipeline):
         is_last = i == len(pipeline) - 1
 
+        # pipe setup
         if not is_last:
             r, w = os.pipe()
         else:
             r, w = None, None
 
-        stdin = prev_pipe_read
-        stdout = w
+        stdin = prev_read
 
-        p = subprocess.Popen(cmd, stdin=stdin, stdout=stdout)
+        # 🔥 BUILTIN CHECK (KLUCZ FIXA)
+        if not exist_in_path(cmd[0]):
+            out, err = execute_command(cmd)
+
+            # jeśli jest kolejny krok pipeline → podaj output dalej
+            if w is not None:
+                os.write(w, out.encode())
+                os.close(w)
+
+            if prev_read is not None:
+                os.close(prev_read)
+
+            prev_read = r
+            continue
+
+        # EXTERNAL COMMAND
+        p = subprocess.Popen(
+            cmd,
+            stdin=stdin,
+            stdout=w if w is not None else None,
+            stderr=subprocess.PIPE,
+        )
 
         processes.append(p)
 
-        if prev_pipe_read is not None:
-            os.close(prev_pipe_read)
+        # cleanup parent
+        if prev_read is not None:
+            os.close(prev_read)
 
         if w is not None:
             os.close(w)
 
-        prev_pipe_read = r
+        prev_read = r
 
-    processes[-1].wait()
+    # wait for last process
+    if processes:
+        processes[-1].wait()
 
 
 def main():
