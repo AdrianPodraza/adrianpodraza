@@ -164,8 +164,6 @@ def parse_command(command_str):
 
 
 def execute_command(cmd_parts):
-    # 1. Wyciągamy przekierowania
-    # Zakładamy, że cmd_parts to np. ['echo', 'hello', '>', 'file.txt']
     extracted = extract_redirection(cmd_parts)
     args = extracted["args"]
     program_name = args[0] if args else None
@@ -173,13 +171,11 @@ def execute_command(cmd_parts):
     if not program_name:
         return
 
-    # Przygotowujemy zmienne na wynik
     result_out, result_err = "", ""
     redirect_out = extracted["stdout"]
     redirect_err = extracted["stderr"]
     mode = extracted["mode"]
 
-    # 2. Logika Builtins
     if program_name == "exit":
         sys.exit(0)
 
@@ -191,7 +187,7 @@ def execute_command(cmd_parts):
             os.chdir(path)
         except FileNotFoundError:
             print(f"cd: {path}: No such file or directory")
-        return  # cd nie wypisuje nic do print_result zazwyczaj
+        return
 
     elif program_name == "pwd":
         result_out = os.getcwd() + "\n"
@@ -210,18 +206,15 @@ def execute_command(cmd_parts):
             else:
                 result_err = f"{arg}: not found\n"
 
-    # 3. Logika Komend Zewnętrznych
     else:
         full_path = exist_in_path(program_name)
         if full_path:
-            # Używamy run dla pojedynczych komend (prościej)
             res = subprocess.run(args, capture_output=True, text=True)
             result_out, result_err = res.stdout, res.stderr
         else:
             print(f"{program_name}: command not found")
             return
 
-    # 4. Wyświetlenie/Przekierowanie wyniku
     print_result(result_out, result_err, redirect_out, redirect_err, mode)
 
 
