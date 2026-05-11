@@ -234,7 +234,8 @@ def execute_pipeline(pipeline):
 
     p1.stdout.close()
     stdout, stderr = p2.communicate()
-    print_result(stdout, stderr)
+    result = print_result(stdout, stderr)
+    return result
 
 
 def main():
@@ -251,9 +252,9 @@ def main():
         pipeline = parse_command(line)
         if len(pipeline) == 1:
             execute_command(pipeline[0])
-            print(pipeline)
+
         else:
-            print(pipeline)
+            print(execute_pipeline(pipeline))
 
 
 if __name__ == "__main__":
