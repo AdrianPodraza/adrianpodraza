@@ -248,7 +248,7 @@ def execute_pipeline(pipeline):
         stdout, stderr = p2.communicate()
 
         if p1.poll() is None:
-            p1.kill()
+            p1.terminate()
 
         p1.wait()
 
