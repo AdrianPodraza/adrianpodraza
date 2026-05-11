@@ -243,13 +243,18 @@ def execute_pipeline(pipeline):
 
     p1.stdout.close()
     try:
-        stdout, stderr = p2.communicate(timeout=2)
-        p1.kill()
+        stdout = p2.stdout.read()
+        stderr = p2.stderr.read()
+        p2.wait()
+        if p1.poll() is None:
+            p1.kill()
         p1.wait()
         print_result(stdout, stderr)
     except Exception as e:
-        p1.kill()
-        p2.kill()
+        if p1.poll() is None:
+            p1.kill()
+        if p2.poll() is None:
+            p2.kill()
 
 
 def main():
