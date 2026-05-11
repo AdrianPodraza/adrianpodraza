@@ -208,23 +208,40 @@ def execute_command(cmd):
 
 
 def execute_pipeline(pipeline):
-    data = None
+    processes = []
+    prev_read = None
 
-    for cmd in pipeline:
+    for i, cmd in enumerate(pipeline):
+        r, w = (None, None)
+
+        if i < len(pipeline) - 1:
+            r, w = os.pipe()
+
+        stdin = prev_read
+        stdout = w
+
         if cmd[0] in BUILTINS:
             out, err = run_builtin(cmd)
+            if out:
+                os.write(stdout if stdout else 1, out.encode())
+            if err:
+                os.write(2, err.encode())
         else:
-            out, err = run_external(cmd, data)
+            p = subprocess.Popen(
+                cmd, stdin=stdin, stdout=stdout, stderr=subprocess.PIPE, text=True
+            )
+            processes.append(p)
 
-        data = out
+        if prev_read is not None:
+            os.close(prev_read)
 
-        if err:
-            sys.stderr.write(err)
-            sys.stderr.flush()
+        if w is not None:
+            os.close(w)
 
-    if data:
-        sys.stdout.write(data)
-        sys.stdout.flush()
+        prev_read = r
+
+    for p in processes:
+        p.wait()
 
 
 def main():
@@ -252,4 +269,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
