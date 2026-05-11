@@ -241,11 +241,12 @@ def execute_pipeline(pipeline):
     p1.stdout.close()
     try:
         stdout, stderr = p2.communicate()
-        p1.terminate()
+        p1.kill()
+        p1.wait()
         print_result(stdout, stderr)
     except Exception as e:
-        p1.terminate()
-        p2.terminate()
+        p1.kill()
+        p2.kill()
 
 
 def main():
