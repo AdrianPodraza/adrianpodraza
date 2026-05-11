@@ -243,7 +243,7 @@ def execute_pipeline(pipeline):
 
     p1.stdout.close()
     try:
-        stdout, stderr = p2.communicate()
+        stdout, stderr = p2.communicate(timeout=2)
         p1.kill()
         p1.wait()
         print_result(stdout, stderr)
