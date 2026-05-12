@@ -238,13 +238,26 @@ def execute_pipeline(pipeline):
 
         if cmd[0] in BUILTINS:
             out, err = run_builtin(cmd)
+
             if out:
-                os.write(stdout if stdout else 1, out.encode())
+                if stdout is not None:
+                    os.write(stdout, out.encode())
+                    os.close(stdout)
+                else:
+                    sys.stdout.write(out)
+                    sys.stdout.flush()
+
             if err:
-                os.write(2, err.encode())
+                sys.stderr.write(err)
+                sys.stderr.flush()
+
         else:
             p = subprocess.Popen(
-                cmd, stdin=stdin, stdout=stdout, stderr=subprocess.PIPE, text=True
+                cmd,
+                stdin=stdin,
+                stdout=stdout,
+                stderr=subprocess.PIPE,
+                text=True,
             )
             processes.append(p)
 
