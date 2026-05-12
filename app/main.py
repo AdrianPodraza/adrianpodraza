@@ -242,7 +242,6 @@ def execute_pipeline(pipeline):
             if out:
                 if stdout is not None:
                     os.write(stdout, out.encode())
-                    os.close(stdout)
                 else:
                     sys.stdout.write(out)
                     sys.stdout.flush()
@@ -298,3 +297,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
