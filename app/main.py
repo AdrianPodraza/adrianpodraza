@@ -107,11 +107,23 @@ def complete(text, state):
     full_line = readline.get_line_buffer()
     parts = full_line.split()
 
-    if len(parts) <= 1:
-        matches = [c for c in ALL_COMMANDS if c.startswith(text)]
-        return matches[state] + " " if state < len(matches) else None
+    after_space = full_line.endswith(" ")
+    is_command_context = (len(parts) <= 1) and not after_space
 
-    last = parts[-1]
+    # COMMAND COMPLETION
+    if is_command_context:
+        matches = [c for c in ALL_COMMANDS if c.startswith(text)]
+
+        if state < len(matches):
+            return matches[state] + " "
+
+        return None
+
+    # FILE/DIRECTORY COMPLETION
+    if after_space:
+        last = ""
+    else:
+        last = parts[-1]
 
     if "/" in last:
         sub = os.path.dirname(last)
@@ -126,11 +138,15 @@ def complete(text, state):
     except FileNotFoundError:
         return None
 
-    matches = [f for f in files if f.startswith(text)]
+    matches = [f for f in files if f.startswith(last)]
 
     if state < len(matches):
         m = matches[state]
-        return m + ("/" if os.path.isdir(m) else " ")
+
+        if os.path.isdir(m):
+            return m + "/"
+
+        return m + " "
 
     return None
 
