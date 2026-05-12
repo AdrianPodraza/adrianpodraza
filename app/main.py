@@ -286,15 +286,31 @@ def main():
         pipeline = parse_command(line)
 
         if len(pipeline) == 1:
+            ex = extract_redirection(pipeline[0])
+
             out, err = execute_command(pipeline[0])
-            if out:
-                sys.stdout.write(out)
-            if err:
-                sys.stderr.write(err)
+
+            if ex["stdout"]:
+                with open(ex["stdout"], ex["mode"]) as f:
+                    if out:
+                        f.write(out)
+            else:
+                if out:
+                    sys.stdout.write(out)
+                    sys.stdout.flush()
+
+            if ex["stderr"]:
+                with open(ex["stderr"], ex["mode"]) as f:
+                    if err:
+                        f.write(err)
+            else:
+                if err:
+                    sys.stderr.write(err)
+                    sys.stderr.flush()
+
         else:
             execute_pipeline(pipeline)
 
 
 if __name__ == "__main__":
     main()
-
