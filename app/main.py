@@ -50,7 +50,7 @@ def extract_redirection(arguments):
 def parse_command(command_str):
     if not command_str:
         return []
-
+    history.append(command_str)
     pipeline = []
     current_cmd = []
     current_word = []
@@ -162,7 +162,6 @@ def exist_in_path(name):
 
 def run_builtin(cmd):
     name = cmd[0]
-    history.append(name)
     out, err = "", ""
     if name == "history":
         for i, cmd in enumerate(history):
@@ -195,7 +194,6 @@ def run_builtin(cmd):
 
 
 def run_external(cmd, input_data):
-    history.append(cmd[0])
     p = subprocess.Popen(
         cmd,
         stdin=subprocess.PIPE,
@@ -320,4 +318,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
