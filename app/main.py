@@ -3,7 +3,8 @@ import sys
 import os
 import subprocess
 
-BUILTINS = ["echo", "type", "exit", "pwd", "cd"]
+BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history"]
+history = []
 
 
 def get_path_executables():
@@ -161,8 +162,12 @@ def exist_in_path(name):
 
 def run_builtin(cmd):
     name = cmd[0]
+    history.append(name)
     out, err = "", ""
-
+    if name == "history":
+        for i, cmd in enumerate(history):
+            sys.stdout.write(f"{i + 1}. {cmd}\n")
+            sys.stdout.flush()
     if name == "echo":
         out = " ".join(cmd[1:]) + "\n"
 
@@ -190,6 +195,7 @@ def run_builtin(cmd):
 
 
 def run_external(cmd, input_data):
+    history.append(cmd[0])
     p = subprocess.Popen(
         cmd,
         stdin=subprocess.PIPE,
@@ -314,3 +320,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
