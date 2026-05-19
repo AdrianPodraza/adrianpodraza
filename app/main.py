@@ -164,9 +164,11 @@ def run_builtin(cmd):
     name = cmd[0]
     out, err = "", ""
     if name == "history":
+        limit = 0 if len(cmd) == 1 else len(history) - int(cmd[1])
         for i, cmd in enumerate(history):
-            sys.stdout.write(f"{i + 1} {cmd}\n")
-            sys.stdout.flush()
+            if i > limit:
+                sys.stdout.write(f"{i + 1} {cmd}\n")
+                sys.stdout.flush()
     if name == "echo":
         out = " ".join(cmd[1:]) + "\n"
 
@@ -318,4 +320,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
