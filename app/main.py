@@ -166,7 +166,7 @@ def run_builtin(cmd):
     if name == "history":
         limit = 0 if len(cmd) == 1 else len(history) - int(cmd[1])
         for i, cmd in enumerate(history):
-            if i > limit:
+            if i >= limit:
                 sys.stdout.write(f"{i + 1} {cmd}\n")
                 sys.stdout.flush()
     if name == "echo":
