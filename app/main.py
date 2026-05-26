@@ -163,7 +163,6 @@ def exist_in_path(name):
 
 def run_builtin(cmd):
     global saved_history_index, history
-    print(history)
     name = cmd[0]
     out, err = "", ""
     arg_list = cmd[1:]
