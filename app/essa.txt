@@ -3,3 +3,5 @@ echo essa
 echo test
 echo essa
 history -a essa.txt
+echo testcik
+history -a essa.txt
