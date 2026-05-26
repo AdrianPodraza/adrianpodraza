@@ -1,3 +1,6 @@
 echo essa
 echo test
 history -w essa2.txt
+echo essa
+history -a essa.txt
+history -a essa2.txt

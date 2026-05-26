@@ -1,3 +1,5 @@
 echo siema
 echo essa
 echo test
+echo essa
+history -a essa.txt

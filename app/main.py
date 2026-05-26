@@ -178,13 +178,25 @@ def run_builtin(cmd):
                 sys.stderr.write("file doesn 't exist")
         elif "-w" in arg_list:
             try:
-                r_index = arg_list.index("-w")
-                file_path = arg_list[r_index + 1]
+                w_index = arg_list.index("-w")
+                file_path = arg_list[w_index + 1]
                 with open(file_path, "w") as f:
                     for element in history:
                         f.write(f"{element}\n")
             except IndexError:
                 sys.stderr.write("fikle path not included after -w flag")
+            except FileNotFoundError:
+                sys.stderr.write("file doesn 't exist")
+        elif "-a" in arg_list:
+            try:
+                a_index = arg_list.index("-a")
+                file_path = arg_list[a_index + 1]
+
+                with open(file_path, "a") as f:
+                    for element in history:
+                        f.write(f"{element}\n")
+            except IndexError:
+                sys.stderr.write("fikle path not included after -r flag")
             except FileNotFoundError:
                 sys.stderr.write("file doesn 't exist")
 
