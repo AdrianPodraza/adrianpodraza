@@ -195,7 +195,7 @@ def run_builtin(cmd):
                 file_path = arg_list[a_index + 1]
 
                 with open(file_path, "a") as f:
-                    for element in history[saved_history_index]:
+                    for element in history[saved_history_index:]:
                         f.write(f"{element}\n")
                 saved_history_index = len(history)
             except IndexError:
