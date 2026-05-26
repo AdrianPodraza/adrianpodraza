@@ -328,6 +328,20 @@ def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
     readline.set_completer_delims(" \t\n")
+    global history, saved_history_index
+    histfile_path = os.environ.get("HISTFILE")
+    if histfile_path and os.path.exists(histfile_path):
+        try:
+            with open(histfile_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    clean_line = line.strip()
+                    if clean_line:
+                        history.append(clean_line)
+
+            saved_history_index = len(history)
+
+        except Exception:
+            pass
 
     while True:
         try:
