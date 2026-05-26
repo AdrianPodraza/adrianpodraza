@@ -163,12 +163,32 @@ def exist_in_path(name):
 def run_builtin(cmd):
     name = cmd[0]
     out, err = "", ""
+    arg_list = cmd[1:]
     if name == "history":
-        limit = 0 if len(cmd) == 1 else len(history) - int(cmd[1])
-        for i, cmd in enumerate(history):
-            if i >= limit:
-                sys.stdout.write(f"{i + 1} {cmd}\n")
-                sys.stdout.flush()
+        if "-r" in arg_list:
+            try:
+                r_index = arg_list.index("-r")
+                file_path = arg_list[r_index + 1]
+
+                with open(file_path, "r") as f:
+                    history.extend([line.strip() for line in f.readlines()])
+            except IndexError:
+                sys.stderr.write("fikle path not included after -r flag")
+            except FileNotFoundError:
+                sys.stderr.write("file doesn 't exist")
+
+        else:
+            limit = 0
+            if len(cmd) > 1:
+                try:
+                    limit = len(history) - int(cmd[1])
+                except ValueError:
+                    sys.stderr.write("history: Argument musi być liczbą\n")
+                    limit = 0
+            for i, h_cmd in enumerate(history):
+                if i >= limit:
+                    sys.stdout.write(f"{i + 1} {h_cmd}\n")
+                    sys.stdout.flush()
     if name == "echo":
         out = " ".join(cmd[1:]) + "\n"
 
