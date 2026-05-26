@@ -328,8 +328,10 @@ def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
     readline.set_completer_delims(" \t\n")
+
     global history, saved_history_index
     histfile_path = os.environ.get("HISTFILE")
+
     if histfile_path and os.path.exists(histfile_path):
         try:
             with open(histfile_path, "r", encoding="utf-8") as f:
@@ -337,45 +339,63 @@ def main():
                     clean_line = line.strip()
                     if clean_line:
                         history.append(clean_line)
-
             saved_history_index = len(history)
-
         except Exception:
             pass
 
-    while True:
-        try:
-            line = input("$ ").strip()
-        except EOFError:
-            break
+    try:
+        while True:
+            try:
+                line = input("$ ").strip()
+            except EOFError:
+                break
 
-        pipeline = parse_command(line)
+            if not line:
+                continue
 
-        if len(pipeline) == 1:
-            ex = extract_redirection(pipeline[0])
+            pipeline = parse_command(line)
+            if not pipeline:
+                continue
 
-            out, err = execute_command(pipeline[0])
+            if pipeline[0] and pipeline[0][0] == "exit":
+                break
 
-            if ex["stdout"]:
-                with open(ex["stdout"], ex["mode"]) as f:
+            if len(pipeline) == 1:
+                ex = extract_redirection(pipeline[0])
+                out, err = execute_command(pipeline[0])
+
+                if ex["stdout"]:
+                    with open(ex["stdout"], ex["mode"]) as f:
+                        if out:
+                            f.write(out)
+                else:
                     if out:
-                        f.write(out)
-            else:
-                if out:
-                    sys.stdout.write(out)
-                    sys.stdout.flush()
+                        sys.stdout.write(out)
+                        sys.stdout.flush()
 
-            if ex["stderr"]:
-                with open(ex["stderr"], ex["mode"]) as f:
+                if ex["stderr"]:
+                    with open(ex["stderr"], ex["mode"]) as f:
+                        if err:
+                            f.write(err)
+                else:
                     if err:
-                        f.write(err)
+                        sys.stderr.write(err)
+                        sys.stderr.flush()
             else:
-                if err:
-                    sys.stderr.write(err)
-                    sys.stderr.flush()
+                execute_pipeline(pipeline)
 
-        else:
-            execute_pipeline(pipeline)
+    finally:
+        if histfile_path:
+            try:
+                with open(histfile_path, "a", encoding="utf-8") as f:
+                    for element in history[saved_history_index:]:
+                        if isinstance(element, list):
+                            f.write(f"{' '.join(element)}\n")
+                        else:
+                            f.write(f"{element}\n")
+                saved_history_index = len(history)
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":
