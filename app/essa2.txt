@@ -1,0 +1,3 @@
+echo essa
+echo test
+history -w essa2.txt
