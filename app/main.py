@@ -3,7 +3,7 @@ import sys
 import os
 import subprocess
 
-BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history"]
+BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history", "jobs"]
 history = []
 saved_history_index = 0
 
