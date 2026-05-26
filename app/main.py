@@ -5,6 +5,7 @@ import subprocess
 
 BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history"]
 history = []
+saved_history_index = 0
 
 
 def get_path_executables():
@@ -193,8 +194,9 @@ def run_builtin(cmd):
                 file_path = arg_list[a_index + 1]
 
                 with open(file_path, "a") as f:
-                    for element in history:
+                    for element in history[saved_history_index]:
                         f.write(f"{element}\n")
+                saved_history_index = len(history)
             except IndexError:
                 sys.stderr.write("fikle path not included after -r flag")
             except FileNotFoundError:
