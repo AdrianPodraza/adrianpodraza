@@ -111,18 +111,15 @@ def complete(text, state):
     after_space = full_line.endswith(" ")
     is_command_context = (len(parts) <= 1) and not after_space
 
-    # UZUPEŁNIANIE KOMEND
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
         if state < len(matches):
             m = matches[state]
-            # Jeśli jest tylko jedno dopasowanie, dodajemy spację
             if len(matches) == 1:
                 return m + " "
             return m
         return None
 
-    # UZUPEŁNIANIE PLIKÓW I KATALOGÓW
     last = "" if after_space else parts[-1]
 
     if "/" in last:
@@ -147,7 +144,6 @@ def complete(text, state):
                 else:
                     matches.append(display_path + " ")
 
-        # Sortujemy alfabetycznie, aby zachować spójność z oczekiwaniami testera
         matches.sort()
 
         if state < len(matches):
@@ -242,8 +238,13 @@ def run_builtin(cmd):
 
     elif name == "jobs":
         clean_background_jobs()
-        for idx, p in enumerate(background_jobs):
-            print(f"[{idx + 1}] Running\t\tPID: {p.pid}")
+        if len(background_jobs) > 1:
+            print(f"[{1}]+ Running\t\tPID: {background_jobs[0].pid}")
+
+            for idx, p in enumerate(background_jobs[1:]):
+                print(f"[{idx + 2}] Running\t\tPID: {p.pid}")
+        elif len(background_jobs) == 1:
+            print(f"[{1}]+ Running\t\tPID: {background_jobs[0].pid}")
 
     return out, err
 
@@ -340,7 +341,7 @@ def clean_background_jobs():
         if p.poll() is None:
             still_running.append(p)
         else:
-            print(f"\n[{background_jobs.index(p) + 1}]+ Done\t\tPID: {p.pid}")
+            print(f"\n[{background_jobs.index(p) + 1}]+2 Done\t\tPID: {p.pid}")
     background_jobs = still_running
 
 
@@ -432,3 +433,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
