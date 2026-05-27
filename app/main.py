@@ -6,7 +6,8 @@ import subprocess
 BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history", "jobs"]
 history = []
 saved_history_index = 0
-background_jobs = []
+background_jobs = []  # Trzyma słowniki: {"id": int, "p": Popen}
+job_id_counter = 1
 
 
 def get_path_executables():
@@ -162,10 +163,11 @@ def exist_in_path(name):
 
 
 def run_builtin(cmd):
-    global saved_history_index, history
+    global saved_history_index, history, background_jobs
     name = cmd[0]
     out, err = "", ""
     arg_list = cmd[1:]
+
     if name == "history":
         if "-r" in arg_list:
             try:
@@ -237,11 +239,11 @@ def run_builtin(cmd):
             err = f"cd: {path}: No such file or directory\n"
 
     elif name == "jobs":
-        clean_background_jobs()
         total_jobs = len(background_jobs)
-        status = "Running"
+        jobs_to_remove = []
 
-        for idx, p in enumerate(background_jobs):
+        for idx, job in enumerate(background_jobs):
+            p = job["p"]
             if idx == total_jobs - 1:
                 symbol = "+"
             elif idx == total_jobs - 2:
@@ -251,12 +253,24 @@ def run_builtin(cmd):
 
             cmd_str = " ".join(p.args)
 
-            sys.stdout.write(f"[{idx + 1}]{symbol}  {status:<24}{cmd_str} &\n")
+            if p.poll() is None:
+                status = "Running"
+                sys.stdout.write(f"[{job['id']}]{symbol}  {status:<24}{cmd_str} &\n")
+            else:
+                status = "Done"
+                sys.stdout.write(f"[{job['id']}]{symbol}  {status:<24}{cmd_str}\n")
+                jobs_to_remove.append(job)
+
             sys.stdout.flush()
+
+        for job in jobs_to_remove:
+            background_jobs.remove(job)
+
     return out, err
 
 
 def execute_pipeline(pipeline, async_job=False):
+    global job_id_counter
     processes = []
     prev_read = None
 
@@ -333,23 +347,12 @@ def execute_pipeline(pipeline, async_job=False):
 
     if async_job:
         for p in processes:
-            background_jobs.append(p)
-        if processes:
-            print(f"[{len(background_jobs)}] {processes[-1].pid}")
+            background_jobs.append({"id": job_id_counter, "p": p})
+            print(f"[{job_id_counter}] {p.pid}")
+            job_id_counter += 1
     else:
         for p in processes:
             p.wait()
-
-
-def clean_background_jobs():
-    global background_jobs
-    still_running = []
-    for p in background_jobs:
-        if p.poll() is None:
-            still_running.append(p)
-        else:
-            print(f"\n[{background_jobs.index(p) + 1}]+2 Done\t\tPID: {p.pid}")
-    background_jobs = still_running
 
 
 def main():
@@ -373,8 +376,6 @@ def main():
 
     try:
         while True:
-            clean_background_jobs()
-
             try:
                 line = input("$ ").strip()
             except EOFError:
