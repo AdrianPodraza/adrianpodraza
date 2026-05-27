@@ -3,7 +3,7 @@ import sys
 import os
 import subprocess
 
-BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history", "jobs"]
+BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history", "jobs", "complete"]
 history = []
 saved_history_index = 0
 background_jobs = []  # Trzyma słowniki: {"id": int, "p": Popen}
