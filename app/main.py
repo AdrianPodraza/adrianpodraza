@@ -7,7 +7,6 @@ BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history", "jobs"]
 history = []
 saved_history_index = 0
 background_jobs = []  # Trzyma słowniki: {"id": int, "p": Popen}
-job_id_counter = 1
 
 
 def get_path_executables():
@@ -272,8 +271,16 @@ def run_builtin(cmd):
     return out, err
 
 
+def get_next_job_id():
+    """Wyszukuje najniższy dostępny wolny indeks dla zadania w tle."""
+    existing_ids = {job["id"] for job in background_jobs}
+    current_id = 1
+    while current_id in existing_ids:
+        current_id += 1
+    return current_id
+
+
 def execute_pipeline(pipeline, async_job=False):
-    global job_id_counter
     processes = []
     prev_read = None
 
@@ -350,9 +357,9 @@ def execute_pipeline(pipeline, async_job=False):
 
     if async_job:
         for p in processes:
-            background_jobs.append({"id": job_id_counter, "p": p})
-            print(f"[{job_id_counter}] {p.pid}")
-            job_id_counter += 1
+            next_id = get_next_job_id()
+            background_jobs.append({"id": next_id, "p": p})
+            print(f"[{next_id}] {p.pid}")
     else:
         for p in processes:
             p.wait()
