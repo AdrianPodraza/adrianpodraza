@@ -112,16 +112,12 @@ def complete(text, state):
     after_space = full_line.endswith(" ")
     is_command_context = (len(parts) <= 1) and not after_space
 
-    # COMMAND COMPLETION
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
-
         if state < len(matches):
             return matches[state] + " "
-
         return None
 
-    # FILE/DIRECTORY COMPLETION
     if after_space:
         last = ""
     else:
@@ -144,10 +140,8 @@ def complete(text, state):
 
     if state < len(matches):
         m = matches[state]
-
         if os.path.isdir(m):
             return m + "/"
-
         return m + " "
 
     return None
@@ -171,13 +165,12 @@ def run_builtin(cmd):
             try:
                 r_index = arg_list.index("-r")
                 file_path = arg_list[r_index + 1]
-
                 with open(file_path, "r") as f:
                     history.extend([line.strip() for line in f.readlines()])
             except IndexError:
-                sys.stderr.write("fikle path not included after -r flag")
+                sys.stderr.write("file path not included after -r flag\n")
             except FileNotFoundError:
-                sys.stderr.write("file doesn 't exist")
+                sys.stderr.write("file doesn't exist\n")
         elif "-w" in arg_list:
             try:
                 w_index = arg_list.index("-w")
@@ -186,23 +179,21 @@ def run_builtin(cmd):
                     for element in history:
                         f.write(f"{element}\n")
             except IndexError:
-                sys.stderr.write("fikle path not included after -w flag")
+                sys.stderr.write("file path not included after -w flag\n")
             except FileNotFoundError:
-                sys.stderr.write("file doesn 't exist")
+                sys.stderr.write("file doesn't exist\n")
         elif "-a" in arg_list:
             try:
                 a_index = arg_list.index("-a")
                 file_path = arg_list[a_index + 1]
-
                 with open(file_path, "a") as f:
                     for element in history[saved_history_index:]:
                         f.write(f"{element}\n")
                 saved_history_index = len(history)
             except IndexError:
-                sys.stderr.write("fikle path not included after -r flag")
+                sys.stderr.write("file path not included after -a flag\n")
             except FileNotFoundError:
-                sys.stderr.write("file doesn 't exist")
-
+                sys.stderr.write("file doesn't exist\n")
         else:
             limit = 0
             if len(cmd) > 1:
@@ -215,7 +206,8 @@ def run_builtin(cmd):
                 if i >= limit:
                     sys.stdout.write(f"{i + 1} {h_cmd}\n")
                     sys.stdout.flush()
-    if name == "echo":
+
+    elif name == "echo":
         out = " ".join(cmd[1:]) + "\n"
 
     elif name == "pwd":
@@ -238,15 +230,22 @@ def run_builtin(cmd):
         except FileNotFoundError:
             err = f"cd: {path}: No such file or directory\n"
 
+    elif name == "jobs":
+        # Obsługa wbudowanej komendy 'jobs' do podglądu tła
+        clean_background_jobs()
+        for idx, p in enumerate(background_jobs):
+            print(f"[{idx + 1}] Running\t\tPID: {p.pid}")
+
     return out, err
 
 
 def run_external(cmd, input_data, async_job):
+    # Usunięto błąd z deadlockiem na stderr przekierowując do sys.stderr
     p = subprocess.Popen(
         cmd,
-        stdin=subprocess.PIPE,
+        stdin=subprocess.PIPE if input_data else None,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=sys.stderr,
         text=True,
     )
     if async_job:
@@ -256,12 +255,9 @@ def run_external(cmd, input_data, async_job):
     return p.communicate(input_data)
 
 
-def execute_command(cmd):
+def execute_command(cmd, async_job=False):
     ex = extract_redirection(cmd)
     args = ex["args"]
-    async_job = True if ex["args"][-1] == "&" else False
-    if async_job:
-        args = ex["args"][:-1]
 
     if not args:
         return "", ""
@@ -282,52 +278,91 @@ def execute_command(cmd):
     return out, err
 
 
-def execute_pipeline(pipeline):
+def execute_pipeline(pipeline, async_job=False):
     processes = []
     prev_read = None
 
-    for i, cmd in enumerate(pipeline):
+    for i, original_cmd in enumerate(pipeline):
         r, w = (None, None)
-
         if i < len(pipeline) - 1:
             r, w = os.pipe()
 
+        # Obsługa przekierowań dla każdego członu potoku
+        ex = extract_redirection(original_cmd)
+        cmd = ex["args"]
+
+        # Konfiguracja strumieni wejścia/wyjścia
         stdin = prev_read
         stdout = w
 
+        # Jeśli dla danej komendy jawnie ustawiono przekierowanie pliku
+        if ex["stdout"]:
+            # Nadpisujemy potok plikiem docelowym (zazwyczaj na końcu potoku)
+            stdout = open(ex["stdout"], ex["mode"])
+
         if cmd[0] in BUILTINS:
             out, err = run_builtin(cmd)
-
             if out:
                 if stdout is not None:
-                    os.write(stdout, out.encode())
+                    if isinstance(stdout, int):
+                        os.write(stdout, out.encode())
+                    else:
+                        stdout.write(out)
                 else:
                     sys.stdout.write(out)
                     sys.stdout.flush()
-
             if err:
                 sys.stderr.write(err)
                 sys.stderr.flush()
-
         else:
+            # Tworzymy listę deskryptorów dla bezpiecznego przekazania do Popen
+            fds = [fd for fd in [stdin, stdout] if isinstance(fd, int)]
+
             p = subprocess.Popen(
                 cmd,
                 stdin=stdin,
-                stdout=stdout,
-                stderr=subprocess.PIPE,
-                text=True,
+                stdout=stdout if stdout is not None else sys.stdout,
+                stderr=sys.stderr,  # Przekierowanie do sys.stderr zapobiega deadlockom bufora
+                pass_fds=fds,
             )
             processes.append(p)
 
-        if prev_read is not None:
-            os.close(prev_read)
-
+        # Ważne: Zamykamy kopie deskryptorów w procesie rodzica natychmiast!
+        if stdin is not None:
+            os.close(stdin)
         if w is not None:
             os.close(w)
 
+        if ex["stdout"] and not isinstance(stdout, int):
+            stdout.close()
+
         prev_read = r
+
+    if prev_read is not None:
+        os.close(prev_read)
+
+    # --- POPRAWKA WAIT / ASYNC ---
+    if async_job:
+        for p in processes:
+            background_jobs.append(p)
+        if processes:
+            print(f"[{len(background_jobs)}] {processes[-1].pid}")
+    else:
+        # Pętla oczekiwania wyciągnięta CAŁKOWICIE poza pętlę tworzącą potok!
         for p in processes:
             p.wait()
+
+
+def clean_background_jobs():
+    """Czyszczenie procesów zombie z tła, które już skończyły pracę."""
+    global background_jobs
+    still_running = []
+    for p in background_jobs:
+        if p.poll() is None:
+            still_running.append(p)
+        else:
+            print(f"\n[{background_jobs.index(p) + 1}]+ Done\t\tPID: {p.pid}")
+    background_jobs = still_running
 
 
 def main():
@@ -351,6 +386,9 @@ def main():
 
     try:
         while True:
+            # Przed wyświetleniem promptu sprawdź stan procesów w tle
+            clean_background_jobs()
+
             try:
                 line = input("$ ").strip()
             except EOFError:
@@ -366,29 +404,44 @@ def main():
             if pipeline[0] and pipeline[0][0] == "exit":
                 break
 
+            # --- GLOBALNA DETEKCJA ZNAKU '&' ---
+            # Sprawdzamy czy ostatni element ostatniej komendy to '&'
+            async_job = False
+            if pipeline[-1] and pipeline[-1][-1] == "&":
+                async_job = True
+                pipeline[-1].pop()  # Usuwamy '&' z argumentów komendy
+                if not pipeline[-1]:  # Jeśli komenda została pusta, usuń ją z potoku
+                    pipeline.pop()
+
+            if not pipeline:
+                continue
+
             if len(pipeline) == 1:
                 ex = extract_redirection(pipeline[0])
-                out, err = execute_command(pipeline[0])
+                out, err = execute_command(pipeline[0], async_job)
 
-                if ex["stdout"]:
-                    with open(ex["stdout"], ex["mode"]) as f:
+                # Przekierowania dla komend pojedynczych (niebędących w tle)
+                if not async_job:
+                    if ex["stdout"]:
+                        with open(ex["stdout"], ex["mode"]) as f:
+                            if out:
+                                f.write(out)
+                    else:
                         if out:
-                            f.write(out)
-                else:
-                    if out:
-                        sys.stdout.write(out)
-                        sys.stdout.flush()
+                            sys.stdout.write(out)
+                            sys.stdout.flush()
 
-                if ex["stderr"]:
-                    with open(ex["stderr"], ex["mode"]) as f:
+                    if ex["stderr"]:
+                        with open(ex["stderr"], ex["mode"]) as f:
+                            if err:
+                                f.write(err)
+                    else:
                         if err:
-                            f.write(err)
-                else:
-                    if err:
-                        sys.stderr.write(err)
-                        sys.stderr.flush()
+                            sys.stderr.write(err)
+                            sys.stderr.flush()
             else:
-                execute_pipeline(pipeline)
+                # Wywołanie potoku z informacją czy ma działać w tle
+                execute_pipeline(pipeline, async_job)
 
     finally:
         if histfile_path:
