@@ -170,7 +170,7 @@ def run_builtin(cmd):
         if "-p" in arg_list:
             p_index = arg_list.index("-p")
             command_name = arg_list[p_index + 1]
-            print(f"complete: {command_name}: no completion specifaction")
+            print(f"complete: {command_name}: no completion specification")
     if name == "history":
         if "-r" in arg_list:
             try:
@@ -487,3 +487,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
