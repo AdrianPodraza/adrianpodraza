@@ -238,13 +238,17 @@ def run_builtin(cmd):
 
     elif name == "jobs":
         clean_background_jobs()
+        status = "Running"
         if len(background_jobs) > 1:
-            print(f"[{1}]+ Running\t\tPID: {background_jobs[0].pid}")
+            cmd_str = " ".join(background_jobs[0].args)
+            print(f"[{1}]+  {status:<24} {cmd_str} &")
 
             for idx, p in enumerate(background_jobs[1:]):
-                print(f"[{idx + 2}] Running\t\tPID: {p.pid}")
+                cmd_str = " ".join(p.args)
+                print(f"[{idx + 2}]  {status:<24}{cmd_str} &")
         elif len(background_jobs) == 1:
-            print(f"[{1}]+ Running\t\tPID: {background_jobs[0].pid}")
+            cmd_str = " ".join(background_jobs[0].args)
+            print(f"[{1}]+  {status:<24} {cmd_str} &")
 
     return out, err
 
@@ -433,4 +437,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
