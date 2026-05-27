@@ -6,6 +6,7 @@ import subprocess
 BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history", "jobs"]
 history = []
 saved_history_index = 0
+background_jobs = []
 
 
 def get_path_executables():
@@ -93,7 +94,6 @@ def parse_command(command_str):
             continue
 
         current_word.append(char)
-
     if current_word:
         current_cmd.append("".join(current_word))
     if current_cmd:
@@ -241,7 +241,7 @@ def run_builtin(cmd):
     return out, err
 
 
-def run_external(cmd, input_data):
+def run_external(cmd, input_data, async_job):
     p = subprocess.Popen(
         cmd,
         stdin=subprocess.PIPE,
@@ -249,12 +249,19 @@ def run_external(cmd, input_data):
         stderr=subprocess.PIPE,
         text=True,
     )
+    if async_job:
+        background_jobs.append(p)
+        print(f"[{len(background_jobs)}] {p.pid}")
+        return
     return p.communicate(input_data)
 
 
 def execute_command(cmd):
     ex = extract_redirection(cmd)
     args = ex["args"]
+    async_job = True if ex["args"][-1] == "&" else False
+    if async_job:
+        args = ex["args"][:-1]
 
     if not args:
         return "", ""
@@ -268,7 +275,7 @@ def execute_command(cmd):
         out, err = run_builtin(args)
     else:
         if exist_in_path(name):
-            out, err = run_external(args, None)
+            out, err = run_external(args, None, async_job)
         else:
             out, err = "", f"{name}: command not found\n"
 
@@ -319,9 +326,8 @@ def execute_pipeline(pipeline):
             os.close(w)
 
         prev_read = r
-
-    for p in processes:
-        p.wait()
+        for p in processes:
+            p.wait()
 
 
 def main():
