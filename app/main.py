@@ -88,7 +88,7 @@ def parse_command(command_str):
                 current_cmd = []
             continue
 
-        if char == " " and not in_single and not in_double:
+        if char == " " and not in_single mixing and not in_double:
             if current_word:
                 current_cmd.append("".join(current_word))
                 current_word = []
@@ -167,7 +167,7 @@ def run_builtin(cmd):
     name = cmd[0]
     out, err = "", ""
     arg_list = cmd[1:]
-
+    
     if name == "history":
         if "-r" in arg_list:
             try:
@@ -242,15 +242,18 @@ def run_builtin(cmd):
         total_jobs = len(background_jobs)
         jobs_to_remove = []
 
+        symbols = {}
         for idx, job in enumerate(background_jobs):
-            p = job["p"]
             if idx == total_jobs - 1:
-                symbol = "+"
+                symbols[job["id"]] = "+"
             elif idx == total_jobs - 2:
-                symbol = "-"
+                symbols[job["id"]] = "-"
             else:
-                symbol = " "
+                symbols[job["id"]] = " "
 
+        for job in background_jobs:
+            p = job["p"]
+            symbol = symbols[job["id"]]
             cmd_str = " ".join(p.args)
 
             if p.poll() is None:
@@ -296,10 +299,8 @@ def execute_pipeline(pipeline, async_job=False):
             out, err = run_builtin(cmd)
             if out:
                 if stdout is not None:
-                    if isinstance(stdout, int):
-                        os.write(stdout, out.encode())
-                    else:
-                        stdout.write(out)
+                    if isinstance(stdout, int): os.write(stdout, out.encode())
+                    else: stdout.write(out)
                 else:
                     sys.stdout.write(out)
                     sys.stdout.flush()
@@ -313,10 +314,8 @@ def execute_pipeline(pipeline, async_job=False):
             if not exist_in_path(cmd[0]):
                 sys.stderr.write(f"{cmd[0]}: command not found\n")
                 sys.stderr.flush()
-                if stdin is not None:
-                    os.close(stdin)
-                if w is not None:
-                    os.close(w)
+                if stdin is not None: os.close(stdin)
+                if w is not None: os.close(w)
                 continue
 
             fds = [fd for fd in [stdin, stdout] if isinstance(fd, int)]
@@ -330,10 +329,8 @@ def execute_pipeline(pipeline, async_job=False):
             )
             processes.append(p)
 
-        if stdin is not None:
-            os.close(stdin)
-        if w is not None:
-            os.close(w)
+        if stdin is not None: os.close(stdin)
+        if w is not None: os.close(w)
 
         if ex["stdout"] and not isinstance(stdout, int):
             stdout.close()
@@ -359,26 +356,29 @@ def reap_background_jobs():
     global background_jobs
     still_running = []
     total_jobs = len(background_jobs)
-
+    
+    symbols = {}
     for idx, job in enumerate(background_jobs):
-        p = job["p"]
+        if idx == total_jobs - 1:
+            symbols[job["id"]] = "+"
+        elif idx == total_jobs - 2:
+            symbols[job["id"]] = "-"
+        else:
+            symbols[job["id"]] = " "
 
+    for job in background_jobs:
+        p = job["p"]
+        
         if p.poll() is None:
             still_running.append(job)
         else:
-            if idx == total_jobs - 1:
-                symbol = "+"
-            elif idx == total_jobs - 2:
-                symbol = "-"
-            else:
-                symbol = " "
-
+            symbol = symbols[job["id"]]
             status = "Done"
             cmd_str = " ".join(p.args)
-
+            
             sys.stdout.write(f"[{job['id']}]{symbol}  {status:<24}{cmd_str}\n")
             sys.stdout.flush()
-
+            
     background_jobs = still_running
 
 
@@ -386,7 +386,7 @@ def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
     readline.set_completer_delims(" \t\n")
-    reap_background_jobs()
+
     global history, saved_history_index
     histfile_path = os.environ.get("HISTFILE")
 
@@ -403,6 +403,8 @@ def main():
 
     try:
         while True:
+            reap_background_jobs()
+            
             try:
                 line = input("$ ").strip()
             except EOFError:
@@ -434,8 +436,7 @@ def main():
 
                 if ex["stdout"]:
                     with open(ex["stdout"], ex["mode"]) as f:
-                        if out:
-                            f.write(out)
+                        if out: f.write(out)
                 else:
                     if out:
                         sys.stdout.write(out)
@@ -443,8 +444,7 @@ def main():
 
                 if ex["stderr"]:
                     with open(ex["stderr"], ex["mode"]) as f:
-                        if err:
-                            f.write(err)
+                        if err: f.write(err)
                 else:
                     if err:
                         sys.stderr.write(err)
@@ -468,4 +468,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
