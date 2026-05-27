@@ -358,9 +358,27 @@ def execute_pipeline(pipeline, async_job=False):
 def reap_background_jobs():
     global background_jobs
     still_running = []
-    for job in background_jobs:
-        if job["p"].poll() is None:
+    total_jobs = len(background_jobs)
+
+    for idx, job in enumerate(background_jobs):
+        p = job["p"]
+
+        if p.poll() is None:
             still_running.append(job)
+        else:
+            if idx == total_jobs - 1:
+                symbol = "+"
+            elif idx == total_jobs - 2:
+                symbol = "-"
+            else:
+                symbol = " "
+
+            status = "Done"
+            cmd_str = " ".join(p.args)
+
+            sys.stdout.write(f"[{job['id']}]{symbol}  {status:<24}{cmd_str}\n")
+            sys.stdout.flush()
+
     background_jobs = still_running
 
 
