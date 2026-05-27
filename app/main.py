@@ -106,51 +106,55 @@ ALL_COMMANDS = sorted(set(BUILTINS) | set(get_path_executables()))
 
 
 def complete(text, state):
-    if state == 0:
-        full_line = readline.get_line_buffer()
-        parts = full_line.split()
-        after_space = full_line.endswith(" ")
-        is_command_context = (len(parts) <= 1) and not after_space
+    full_line = readline.get_line_buffer()
+    parts = full_line.split()
+    after_space = full_line.endswith(" ")
+    is_command_context = (len(parts) <= 1) and not after_space
 
-        # UZUPEŁNIANIE KOMEND
-        if is_command_context:
-            matches = [c for c in ALL_COMMANDS if c.startswith(text)]
+    # UZUPEŁNIANIE KOMEND
+    if is_command_context:
+        matches = [c for c in ALL_COMMANDS if c.startswith(text)]
+        if state < len(matches):
+            m = matches[state]
+            # Jeśli jest tylko jedno dopasowanie, dodajemy spację
             if len(matches) == 1:
-                return [matches[0] + " "]
-            return matches if matches else None
+                return m + " "
+            return m
+        return None
 
-        # UZUPEŁNIANIE PLIKÓW I KATALOGÓW
-        last = "" if after_space else parts[-1]
+    # UZUPEŁNIANIE PLIKÓW I KATALOGÓW
+    last = "" if after_space else parts[-1]
 
-        if "/" in last:
-            sub = os.path.dirname(last)
-            target = os.path.join(os.getcwd(), sub)
-            prefix = sub + "/"
-            search_text = os.path.basename(last)
-        else:
-            target = os.getcwd()
-            prefix = ""
-            search_text = last
+    if "/" in last:
+        sub = os.path.dirname(last)
+        target = os.path.join(os.getcwd(), sub)
+        prefix = sub + "/"
+        search_text = os.path.basename(last)
+    else:
+        target = os.getcwd()
+        prefix = ""
+        search_text = last
 
-        try:
-            files = os.listdir(target)
-            matches = []
-            for f in files:
-                if f.startswith(search_text):
-                    full_path = os.path.join(target, f)
-                    display_path = prefix + f
-                    if os.path.isdir(full_path):
-                        matches.append(display_path + "/")
-                    else:
-                        matches.append(display_path + " ")
+    try:
+        files = os.listdir(target)
+        matches = []
+        for f in files:
+            if f.startswith(search_text):
+                full_path = os.path.join(target, f)
+                display_path = prefix + f
+                if os.path.isdir(full_path):
+                    matches.append(display_path + "/")
+                else:
+                    matches.append(display_path + " ")
 
-            if len(matches) == 1:
-                return [matches[0]]
-            return matches if matches else None
-        except Exception:
-            return None
+        # Sortujemy alfabetycznie, aby zachować spójność z oczekiwaniami testera
+        matches.sort()
 
-    return None
+        if state < len(matches):
+            return matches[state]
+        return None
+    except Exception:
+        return None
 
 
 def exist_in_path(name):
