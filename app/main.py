@@ -166,7 +166,11 @@ def run_builtin(cmd):
     name = cmd[0]
     out, err = "", ""
     arg_list = cmd[1:]
-
+    if name == "complete":
+        if "-p" in arg_list:
+            p_index = arg_list.index("-p")
+            command_name = arg_list[p_index + 1]
+            print(f"complete: {command_name}: no completion specifaction")
     if name == "history":
         if "-r" in arg_list:
             try:
@@ -205,7 +209,7 @@ def run_builtin(cmd):
             limit = 0
             if len(cmd) > 1:
                 try:
-                    limit = len(history) - int(cmd[1])
+                    imit = len(history) - int(cmd[1])
                 except ValueError:
                     sys.stderr.write("history: Argument musi być liczbą\n")
                     limit = 0
