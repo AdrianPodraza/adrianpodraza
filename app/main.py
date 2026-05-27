@@ -355,11 +355,20 @@ def execute_pipeline(pipeline, async_job=False):
             p.wait()
 
 
+def reap_background_jobs():
+    global background_jobs
+    still_running = []
+    for job in background_jobs:
+        if job["p"].poll() is None:
+            still_running.append(job)
+    background_jobs = still_running
+
+
 def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
     readline.set_completer_delims(" \t\n")
-
+    reap_background_jobs()
     global history, saved_history_index
     histfile_path = os.environ.get("HISTFILE")
 
