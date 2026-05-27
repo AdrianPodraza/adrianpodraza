@@ -238,18 +238,21 @@ def run_builtin(cmd):
 
     elif name == "jobs":
         clean_background_jobs()
+        total_jobs = len(background_jobs)
         status = "Running"
-        if len(background_jobs) > 1:
-            cmd_str = " ".join(background_jobs[0].args)
-            print(f"[{1}]+  {status:<24} {cmd_str} &")
 
-            for idx, p in enumerate(background_jobs[1:]):
-                cmd_str = " ".join(p.args)
-                print(f"[{idx + 2}]  {status:<24}{cmd_str} &")
-        elif len(background_jobs) == 1:
-            cmd_str = " ".join(background_jobs[0].args)
-            print(f"[{1}]+  {status:<24} {cmd_str} &")
+        for idx, p in enumerate(background_jobs):
+            if idx == total_jobs - 1:
+                symbol = "+"
+            elif idx == total_jobs - 2:
+                symbol = "-"
+            else:
+                symbol = " "
 
+            cmd_str = " ".join(p.args)
+
+            sys.stdout.write(f"[{idx + 1}]{symbol}  {status:<24}{cmd_str} &\n")
+            sys.stdout.flush()
     return out, err
 
 
