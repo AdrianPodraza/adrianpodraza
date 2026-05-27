@@ -209,7 +209,7 @@ def run_builtin(cmd):
             limit = 0
             if len(cmd) > 1:
                 try:
-                    imit = len(history) - int(cmd[1])
+                    limit = len(history) - int(cmd[1])
                 except ValueError:
                     sys.stderr.write("history: Argument musi być liczbą\n")
                     limit = 0
@@ -487,3 +487,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
