@@ -252,7 +252,7 @@ def run_external(cmd, input_data, async_job):
     if async_job:
         background_jobs.append(p)
         print(f"[{len(background_jobs)}] {p.pid}")
-        return
+        return "", ""
     return p.communicate(input_data)
 
 
