@@ -112,11 +112,20 @@ def complete(text, state):
     after_space = full_line.endswith(" ")
     is_command_context = (len(parts) <= 1) and not after_space
     is_command_in_dict = True if len(parts) > 0 and parts[0] in complete_dict else False
+    cmd_name = parts[0]
+    if after_space:
+        preceding_word = parts[-1]
+    else:
+        preceding_word = parts[-2]
     if is_command_in_dict and not is_command_context:
         if state != 0:
             return None
         script_path = complete_dict[parts[0]]
-        p = subprocess.run([script_path], capture_output=True, text=True)
+        p = subprocess.run(
+            [script_path, cmd_name, text.strip(), preceding_word],
+            capture_output=True,
+            text=True,
+        )
         completion = p.stdout.strip()
         if not completion:
             sys.stdout.write("\x07")
