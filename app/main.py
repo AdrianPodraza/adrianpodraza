@@ -146,9 +146,9 @@ def complete(text, state):
             prefix = os.path.commonprefix(matches)
             if len(prefix) > len(text):
                 if state == 0:
+                    if len(matches) == 1:
+                        return prefix + " "
                     return prefix
-                if len(matches) == 1:
-                    return prefix + " "
                 else:
                     return None
         if state < len(matches):
