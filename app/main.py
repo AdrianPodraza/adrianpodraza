@@ -187,7 +187,10 @@ def complete(text, state):
             return matches[state]
         return None
     except Exception:
-        return Nonedef exist_in_path(name):
+        return None
+
+
+def exist_in_path(name):
     for p in os.environ["PATH"].split(os.pathsep):
         full = os.path.join(p, name)
         if os.path.isfile(full) and os.access(full, os.X_OK):
