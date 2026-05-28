@@ -137,7 +137,7 @@ def complete(text, state):
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
         if matches:
             prefix = os.path.commonprefix(matches)
-            if len(matches) > len(prefix):
+            if len(prefix) > len(text):
                 if state == 0:
                     return prefix
                 else:
