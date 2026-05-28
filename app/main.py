@@ -147,6 +147,8 @@ def complete(text, state):
             if len(prefix) > len(text):
                 if state == 0:
                     return prefix
+                if len(matches) == 1:
+                    return prefix + " "
                 else:
                     return None
         if state < len(matches):
