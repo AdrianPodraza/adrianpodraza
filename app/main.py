@@ -1,3 +1,4 @@
+import re
 import readline
 import sys
 import os
@@ -134,6 +135,13 @@ def complete(text, state):
         return f"{completion} "
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
+        if matches:
+            prefix = os.path.commonprefix(matches)
+            if len(matches) > len(prefix):
+                if state == 0:
+                    return prefix
+                else:
+                    return None
         if state < len(matches):
             m = matches[state]
             if len(matches) == 1:
