@@ -6,7 +6,8 @@ import subprocess
 BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history", "jobs", "complete"]
 history = []
 saved_history_index = 0
-background_jobs = []  # Trzyma słowniki: {"id": int, "p": Popen}
+background_jobs = []
+complete_dict = {}
 
 
 def get_path_executables():
@@ -170,7 +171,16 @@ def run_builtin(cmd):
         if "-p" in arg_list:
             p_index = arg_list.index("-p")
             command_name = arg_list[p_index + 1]
-            print(f"complete: {command_name}: no completion specification")
+            if command_name in complete_dict:
+                print(f"complete -C '{complete_dict[command_name]}' {command_name}")
+            else:
+                print(f"complete: {command_name}: no completion specification")
+        if "-C" in arg_list:
+            c_index = arg_list.index("-C")
+            path = arg_list[c_index + 1]
+            command_name = arg_list[c_index + 2]
+            complete_dict[command_name] = path
+
     if name == "history":
         if "-r" in arg_list:
             try:
@@ -487,4 +497,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
