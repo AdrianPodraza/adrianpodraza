@@ -111,7 +111,13 @@ def complete(text, state):
     parts = full_line.split()
     after_space = full_line.endswith(" ")
     is_command_context = (len(parts) <= 1) and not after_space
-
+    is_command_in_dict = True if len(parts) > 0 and parts[0] in complete_dict else False
+    if is_command_in_dict and not is_command_context:
+        if state != 0:
+            return None
+        script_path = complete_dict[parts[0]]
+        p = subprocess.run([script_path], capture_output=True, text=True)
+        return f"{p.stdout.strip()} "
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
         if state < len(matches):
@@ -173,6 +179,7 @@ def run_builtin(cmd):
             command_name = arg_list[p_index + 1]
             if command_name in complete_dict:
                 print(f"complete -C '{complete_dict[command_name]}' {command_name}")
+
             else:
                 print(f"complete: {command_name}: no completion specification")
         if "-C" in arg_list:
@@ -286,7 +293,6 @@ def run_builtin(cmd):
 
 
 def get_next_job_id():
-    """Wyszukuje najniższy dostępny wolny indeks dla zadania w tle."""
     existing_ids = {job["id"] for job in background_jobs}
     current_id = 1
     while current_id in existing_ids:
