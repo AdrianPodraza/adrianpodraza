@@ -117,7 +117,12 @@ def complete(text, state):
             return None
         script_path = complete_dict[parts[0]]
         p = subprocess.run([script_path], capture_output=True, text=True)
-        return f"{p.stdout.strip()} "
+        completion = p.stdout.strip()
+        if not completion:
+            sys.stdout.write("\x07")
+            sys.stdout.flush()
+            return None
+        return f"{completion} "
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
         if state < len(matches):
