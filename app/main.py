@@ -113,14 +113,19 @@ def complete(text, state):
     after_space = full_line.endswith(" ")
     is_command_context = (len(parts) <= 1) and not after_space
     is_command_in_dict = True if len(parts) > 0 and parts[0] in complete_dict else False
-    cmd_name = parts[0]
-    if after_space:
-        preceding_word = parts[-1]
-    else:
-        preceding_word = parts[-2]
+
+    # 1. Kontekst zarejestrowanego skryptu (wywoływany tylko dla argumentów komendy)
     if is_command_in_dict and not is_command_context:
         if state != 0:
             return None
+
+        # Bezpieczne wyliczanie zmiennych kontekstowych dla skryptu
+        cmd_name = parts[0]
+        if after_space:
+            preceding_word = parts[-1]
+        else:
+            preceding_word = parts[-2]
+
         script_path = complete_dict[parts[0]]
         p = subprocess.run(
             [script_path, cmd_name, text.strip(), preceding_word],
@@ -133,6 +138,8 @@ def complete(text, state):
             sys.stdout.flush()
             return None
         return f"{completion} "
+
+    # 2. Kontekst wpisywania nazwy samej komendy (np. xyz_)
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
         if matches:
@@ -149,6 +156,7 @@ def complete(text, state):
             return m
         return None
 
+    # 3. Domyślny fallback dla plików i katalogów
     last = "" if after_space else parts[-1]
 
     if "/" in last:
@@ -179,10 +187,7 @@ def complete(text, state):
             return matches[state]
         return None
     except Exception:
-        return None
-
-
-def exist_in_path(name):
+        return Nonedef exist_in_path(name):
     for p in os.environ["PATH"].split(os.pathsep):
         full = os.path.join(p, name)
         if os.path.isfile(full) and os.access(full, os.X_OK):
