@@ -143,12 +143,12 @@ def complete(text, state):
             return None
         if len(completion) == 1:
             return f"{completion[0]} "
-        elif len(completion) > 1 and state == 0:
+        if len(completion) > 1 and state == 0:
             sys.stdout.write("\x07")
             sys.stdout.flush()
-        elif state < len(completion):
+        if state < len(completion):
             return completion[state]
-        elif state > len(completion):
+        else:
             return None
 
     # 2. Kontekst wpisywania nazwy samej komendy (np. xyz_)
