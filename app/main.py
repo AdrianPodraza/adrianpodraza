@@ -136,6 +136,7 @@ def complete(text, state):
             text=True,
         )
         completion = p.stdout.splitlines()
+        completion.sort()
         if not completion:
             sys.stdout.write("\x07")
             sys.stdout.flush()
@@ -145,7 +146,7 @@ def complete(text, state):
         elif len(completion) > 1 and state == 0:
             sys.stdout.write("\x07")
             sys.stdout.flush()
-        elif len(completion) > 1 and state < len(completion):
+        elif state < len(completion):
             return completion[state]
         elif state > len(completion):
             return None
