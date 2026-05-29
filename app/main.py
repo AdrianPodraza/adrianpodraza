@@ -113,6 +113,12 @@ def complete(text, state):
     after_space = full_line.endswith(" ")
     is_command_context = (len(parts) <= 1) and not after_space
     is_command_in_dict = True if len(parts) > 0 and parts[0] in complete_dict else False
+    comp_line = os.environ.get("COMP_LINE")
+    comp_point = os.environ.get("COMP_POINT")
+    comp_line=full_line
+    comp_point=len(full_line)
+ 
+
 
     # 1. Kontekst zarejestrowanego skryptu (wywoływany tylko dla argumentów komendy)
     if is_command_in_dict and not is_command_context:
@@ -128,7 +134,7 @@ def complete(text, state):
 
         script_path = complete_dict[parts[0]]
         p = subprocess.run(
-            [script_path, cmd_name, text.strip(), preceding_word],
+            [script_path, cmd_name, text.strip(), preceding_word]
             capture_output=True,
             text=True,
         )
