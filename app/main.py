@@ -147,6 +147,8 @@ def complete(text, state):
             sys.stdout.flush()
         elif len(completion) > 1 and state < len(completion):
             return completion[state]
+        elif state > len(completion):
+            return None
 
     # 2. Kontekst wpisywania nazwy samej komendy (np. xyz_)
     if is_command_context:
