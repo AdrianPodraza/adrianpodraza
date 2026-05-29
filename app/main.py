@@ -135,12 +135,19 @@ def complete(text, state):
             capture_output=True,
             text=True,
         )
-        completion = p.stdout.strip()
+        completion = p.stdout.splitlines()
         if not completion:
             sys.stdout.write("\x07")
             sys.stdout.flush()
             return None
-        return f"{completion} "
+        if len(completion) == 1:
+            return f"{completion} "
+        elif len(completion) > 1 and state == 0:
+            sys.stdout.write("\x07")
+            sys.stdout.flush()
+            return None
+        elif len(completion) > 1 and state < len(completion):
+            return completion[state]
 
     # 2. Kontekst wpisywania nazwy samej komendy (np. xyz_)
     if is_command_context:
