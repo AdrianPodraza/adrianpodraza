@@ -147,7 +147,7 @@ def complete(text, state):
             sys.stdout.write("\x07")
             sys.stdout.flush()
         if state < len(completion):
-            return completion[state]
+            return completion
         else:
             return None
 
