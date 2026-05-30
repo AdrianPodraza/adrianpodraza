@@ -459,6 +459,8 @@ def main():
     readline.parse_and_bind("tab: complete")
     readline.set_completer(complete)
     readline.set_completer_delims(" \t\n")
+    readline.parse_and_bind("set show-all-if-ambiguous on")
+    readline.parse_and_bind("set completion-query-items 0")
 
     global history, saved_history_index
     histfile_path = os.environ.get("HISTFILE")
