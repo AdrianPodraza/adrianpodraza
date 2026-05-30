@@ -146,11 +146,7 @@ def complete(text, state):
         if len(completion) > 1 and state == 0:
             sys.stdout.write("\x07")
             sys.stdout.flush()
-        if state < len(completion):
-            return completion
-        else:
-            return None
-
+        return completion[state] if len(completion) > state else None
     # 2. Kontekst wpisywania nazwy samej komendy (np. xyz_)
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
