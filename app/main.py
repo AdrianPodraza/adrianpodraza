@@ -4,7 +4,17 @@ import sys
 import os
 import subprocess
 
-BUILTINS = ["echo", "type", "exit", "pwd", "cd", "history", "jobs", "complete"]
+BUILTINS = [
+    "echo",
+    "type",
+    "exit",
+    "pwd",
+    "cd",
+    "history",
+    "jobs",
+    "complete",
+    "declare",
+]
 history = []
 saved_history_index = 0
 background_jobs = []
