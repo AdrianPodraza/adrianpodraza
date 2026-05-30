@@ -227,6 +227,10 @@ def run_builtin(cmd):
             path = arg_list[c_index + 1]
             command_name = arg_list[c_index + 2]
             complete_dict[command_name] = path
+        if "-r" in arg_list:
+            r_index = arg_list.index("-r")
+            command_name = arg_list[r_index + 1]
+            complete_dict.pop(command_name)
 
     if name == "history":
         if "-r" in arg_list:
