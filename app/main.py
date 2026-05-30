@@ -119,9 +119,6 @@ def complete(text, state):
 
     # 1. Kontekst zarejestrowanego skryptu (wywoływany tylko dla argumentów komendy)
     if is_command_in_dict and not is_command_context:
-        if state != 0:
-            return None
-
         # Bezpieczne wyliczanie zmiennych kontekstowych dla skryptu
         cmd_name = parts[0]
         if after_space:
@@ -138,15 +135,18 @@ def complete(text, state):
         completion = p.stdout.splitlines()
         completion.sort()
         if not completion:
-            sys.stdout.write("\x07")
-            sys.stdout.flush()
+            if state == 0:
+                sys.stdout.write("\x07")
+                sys.stdout.flush()
             return None
         if len(completion) == 1:
-            return f"{completion[0]} "
-        if len(completion) > 1 and state == 0:
+            if state == 0:
+                return f"{completion[0]} "
+        if state == 0:
             sys.stdout.write("\x07")
             sys.stdout.flush()
-        return completion[state] if len(completion) > state else None
+        return completion[state] if state < len(completion) else None
+
     # 2. Kontekst wpisywania nazwy samej komendy (np. xyz_)
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
