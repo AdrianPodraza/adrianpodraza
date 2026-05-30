@@ -225,7 +225,9 @@ def run_builtin(cmd):
     arg_list = cmd[1:]
     if name == "declare":
         if "-p" in arg_list:
-            print("declare: missing_variable: not found")
+            p_index = arg_list.index("-p")
+            variable = arg_list[p_index + 1]
+            print(f"declare: {variable}: not found")
     if name == "complete":
         if "-p" in arg_list:
             p_index = arg_list.index("-p")
