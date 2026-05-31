@@ -1,4 +1,3 @@
-import re
 import readline
 import sys
 import os
@@ -77,7 +76,6 @@ def parse_command(command_str):
             current_word.append(char)
             escaped = False
             continue
-
         if char == "\\" and not in_single:
             escaped = True
             continue
@@ -110,6 +108,16 @@ def parse_command(command_str):
         current_cmd.append("".join(current_word))
     if current_cmd:
         pipeline.append(current_cmd)
+    for cmd in pipeline:
+        for i in range(len(cmd)):
+            if cmd[i][0] == "$":
+                variable = cmd[i][1:]
+                if variable:
+                    if variable in os.environ:
+                        new_var = os.environ[variable]
+                    else:
+                        new_var = ""
+                    cmd[i] = new_var
 
     return pipeline
 
