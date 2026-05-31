@@ -226,7 +226,10 @@ def run_builtin(cmd):
     if name == "declare":
         if "=" in arg_list[0]:
             name, variable = arg_list[0].split("=")
-            os.environ[name] = variable
+            if name[0].isnumeric():
+                print(f"declare: `{arg_list[0]}': not a valid identifier")
+            else:
+                os.environ[name] = variable
         if "-p" in arg_list:
             p_index = arg_list.index("-p")
             variable = arg_list[p_index + 1]
