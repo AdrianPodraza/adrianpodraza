@@ -108,56 +108,68 @@ def parse_command(command_str):
         current_cmd.append("".join(current_word))
     if current_cmd:
         pipeline.append(current_cmd)
-    # --- POPRAWIONE ROZSZERZANIE ZMIENNYCH (BEZ REGEX) ---
     for cmd in pipeline:
         for i in range(len(cmd)):
-            while "$" in cmd[i]:
-                dolar_index = cmd[i].index("$")
-                in_front_dolar = cmd[i][:dolar_index]
+            current_str = cmd[i]
+            idx = 0
 
-                # Przypadek 1: Zmienna w nawiasach klamrowych ${VAR}
-                if dolar_index + 1 < len(cmd[i]) and cmd[i][dolar_index + 1] == "{":
-                    index_open = dolar_index + 1
-                    if "}" in cmd[i][index_open:]:
-                        index_close = cmd[i].index("}", index_open)
-                        variable = cmd[i][index_open + 1 : index_close]
-                        after_bracket = cmd[i][index_close + 1 :]
+            while idx < len(current_str):
+                if current_str[idx] == "$":
+                    dolar_index = idx
+                    in_front_dolar = current_str[:dolar_index]
 
-                        new_var = os.environ.get(variable, "")
-                        cmd[i] = in_front_dolar + new_var + after_bracket
-                    else:
-                        # Brak domknięcia nawiasu - traktujemy jak zwykły tekst
-                        break
+                    # Przypadek 1: ${missing}world
+                    if (
+                        dolar_index + 1 < len(current_str)
+                        and current_str[dolar_index + 1] == "{"
+                    ):
+                        index_open = dolar_index + 1
+                        if "}" in current_str[index_open:]:
+                            index_close = current_str.index("}", index_open)
+                            variable = current_str[index_open + 1 : index_close]
+                            after_bracket = current_str[index_close + 1 :]
 
-                # Przypadek 2: Zmienna bez nawiasów klamrowych $VAR
-                else:
-                    # Szukamy końca nazwy zmiennej (tylko litery, cyfry i '_')
-                    j = dolar_index + 1
-                    var_chars = []
+                            # Pobieramy wartość lub pusty string jeśli nie istnieje
+                            new_var = os.environ.get(variable, "")
 
-                    while j < len(cmd[i]):
-                        char = cmd[i][j]
-                        # Pierwszy znak nie może być cyfrą, kolejne mogą być alfanumeryczne lub '_'
-                        if (
-                            j == dolar_index + 1 and (char.isalpha() or char == "_")
-                        ) or (j > dolar_index + 1 and (char.isalnum() or char == "_")):
-                            var_chars.append(char)
-                            j += 1
+                            current_str = in_front_dolar + new_var + after_bracket
+                            # Przesuwamy indeks za nowo wstawioną wartość
+                            idx = dolar_index + len(new_var)
                         else:
-                            break
+                            # Brak domknięcia klamry, ignorujemy ten znak $ i idziemy dalej
+                            idx += 1
 
-                    variable = "".join(var_chars)
-                    after_var = cmd[i][
-                        j:
-                    ]  # Wszystko, co zostało po zmiennej (np. "_3" lub "grape")
-
-                    if variable:
-                        new_var = os.environ.get(variable, "")
-                        cmd[i] = in_front_dolar + new_var + after_var
+                    # Przypadek 2: $missing
                     else:
-                        # Sam znak $ bez nazwy zmiennej (np. na końcu stringa)
-                        # Przerywamy pętlę while, żeby uniknąć nieskończonej pętli
-                        break
+                        j = dolar_index + 1
+                        var_chars = []
+
+                        while j < len(current_str):
+                            char = current_str[j]
+                            if (
+                                j == dolar_index + 1 and (char.isalpha() or char == "_")
+                            ) or (
+                                j > dolar_index + 1 and (char.isalnum() or char == "_")
+                            ):
+                                var_chars.append(char)
+                                j += 1
+                            else:
+                                break
+
+                        variable = "".join(var_chars)
+                        after_var = current_str[j:]
+
+                        if variable:
+                            new_var = os.environ.get(variable, "")
+                            current_str = in_front_dolar + new_var + after_var
+                            idx = dolar_index + len(new_var)
+                        else:
+                            # Samotny znak $ (np. na końcu słowa), idziemy dalej
+                            idx += 1
+                else:
+                    idx += 1
+
+            cmd[i] = current_str
     return pipeline
 
 
