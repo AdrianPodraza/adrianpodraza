@@ -108,9 +108,14 @@ def parse_command(command_str):
         current_cmd.append("".join(current_word))
     if current_cmd:
         pipeline.append(current_cmd)
-    for cmd in pipeline:
-        for i in range(len(cmd)):
-            current_str = cmd[i]
+    # --- BEZPIECZNE ROZSZERZANIE ZMIENNYCH (BEZ REGEX) ---
+    for c_idx in range(len(pipeline)):
+        cmd = pipeline[c_idx]
+        new_cmd = []
+
+        for arg in cmd:
+            had_dollar = "$" in arg
+            current_str = arg
             idx = 0
 
             while idx < len(current_str):
@@ -129,14 +134,10 @@ def parse_command(command_str):
                             variable = current_str[index_open + 1 : index_close]
                             after_bracket = current_str[index_close + 1 :]
 
-                            # Pobieramy wartość lub pusty string jeśli nie istnieje
                             new_var = os.environ.get(variable, "")
-
                             current_str = in_front_dolar + new_var + after_bracket
-                            # Przesuwamy indeks za nowo wstawioną wartość
                             idx = dolar_index + len(new_var)
                         else:
-                            # Brak domknięcia klamry, ignorujemy ten znak $ i idziemy dalej
                             idx += 1
 
                     # Przypadek 2: $missing
@@ -164,12 +165,17 @@ def parse_command(command_str):
                             current_str = in_front_dolar + new_var + after_var
                             idx = dolar_index + len(new_var)
                         else:
-                            # Samotny znak $ (np. na końcu słowa), idziemy dalej
                             idx += 1
                 else:
                     idx += 1
 
-            cmd[i] = current_str
+            if had_dollar and current_str == "":
+                continue
+
+            new_cmd.append(current_str)
+
+        pipeline[c_idx] = new_cmd
+
     return pipeline
 
 
