@@ -112,18 +112,28 @@ def parse_command(command_str):
         for i in range(len(cmd)):
             if "$" in cmd[i]:
                 dolar_index = cmd[i].index("$")
-                if cmd[i][dolar_index + 1] == "{":
+                in_front_dolar = cmd[i][:dolar_index]
+
+                if dolar_index + 1 < len(cmd[i]) and cmd[i][dolar_index + 1] == "{":
                     index_open = cmd[i].index("{")
                     index_close = cmd[i].index("}")
-                    new_var = cmd[index_open + 1 : index_close]
-                in_front_dolar = cmd[i][:dolar_index]
-                variable = cmd[i][dolar_index + 1 :]
-                if variable:
-                    if variable in os.environ:
-                        new_var = os.environ[variable]
-                    else:
-                        new_var = ""
-                    cmd[i] = in_front_dolar + new_var
+                    variable = cmd[i][index_open + 1 : index_close]
+                    after_bracket = cmd[i][index_close + 1 :]
+                    new_var = ""
+                    if variable:
+                        if variable in os.environ:
+                            new_var = os.environ[variable]
+                        else:
+                            new_var = ""
+                    cmd[i] = in_front_dolar + new_var + after_bracket
+                else:
+                    variable = cmd[i][dolar_index + 1]
+                    if variable:
+                        if variable in os.environ:
+                            new_var = os.environ[variable]
+                        else:
+                            new_var = ""
+                        cmd[i] = in_front_dolar + new_var
 
     return pipeline
 
