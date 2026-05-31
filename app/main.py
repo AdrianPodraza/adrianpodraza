@@ -112,6 +112,10 @@ def parse_command(command_str):
         for i in range(len(cmd)):
             if "$" in cmd[i]:
                 dolar_index = cmd[i].index("$")
+                if cmd[i][dolar_index + 1] == "{":
+                    index_open = cmd[i].index("{")
+                    index_close = cmd[i].index("}")
+                    new_var = cmd[index_open + 1 : index_close]
                 in_front_dolar = cmd[i][:dolar_index]
                 variable = cmd[i][dolar_index + 1 :]
                 if variable:
