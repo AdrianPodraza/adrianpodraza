@@ -229,7 +229,7 @@ def run_builtin(cmd):
             if (
                 name[0].isalpha()
                 or name[0] == "_"
-                and all(c.isallnum() or c == "_" for c in name[1:])
+                and all(c.isalnum() or c == "_" for c in name[1:])
             ):
                 os.environ[name] = variable
             else:
