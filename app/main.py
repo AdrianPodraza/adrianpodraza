@@ -108,7 +108,6 @@ def parse_command(command_str):
         current_cmd.append("".join(current_word))
     if current_cmd:
         pipeline.append(current_cmd)
-    # --- BEZPIECZNE ROZSZERZANIE ZMIENNYCH (BEZ REGEX) ---
     for c_idx in range(len(pipeline)):
         cmd = pipeline[c_idx]
         new_cmd = []
@@ -123,7 +122,6 @@ def parse_command(command_str):
                     dolar_index = idx
                     in_front_dolar = current_str[:dolar_index]
 
-                    # Przypadek 1: ${missing}world
                     if (
                         dolar_index + 1 < len(current_str)
                         and current_str[dolar_index + 1] == "{"
@@ -140,7 +138,6 @@ def parse_command(command_str):
                         else:
                             idx += 1
 
-                    # Przypadek 2: $missing
                     else:
                         j = dolar_index + 1
                         var_chars = []
@@ -192,9 +189,7 @@ def complete(text, state):
     os.environ["COMP_LINE"] = full_line
     os.environ["COMP_POINT"] = str(len(full_line))
 
-    # 1. Kontekst zarejestrowanego skryptu (wywoływany tylko dla argumentów komendy)
     if is_command_in_dict and not is_command_context:
-        # Bezpieczne wyliczanie zmiennych kontekstowych dla skryptu
         cmd_name = parts[0]
         if after_space:
             preceding_word = parts[-1]
@@ -222,7 +217,6 @@ def complete(text, state):
             sys.stdout.flush()
         return completion[state] if state < len(completion) else None
 
-    # 2. Kontekst wpisywania nazwy samej komendy (np. xyz_)
     if is_command_context:
         matches = [c for c in ALL_COMMANDS if c.startswith(text)]
         if matches:
@@ -241,7 +235,6 @@ def complete(text, state):
             return m
         return None
 
-    # 3. Domyślny fallback dla plików i katalogów
     last = "" if after_space else parts[-1]
 
     if "/" in last:
